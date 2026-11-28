@@ -9,6 +9,11 @@ Options -Indexes
   RewriteRule ^(.+)$ $1.html [L]
 </IfModule>
 
+# Pages that moved keep their old address: the page of the sensor became the page of the honeypots.
+<IfModule mod_alias.c>
+  RedirectMatch 301 ^/guides/sensor(\.html)?$ /guides/honeypots
+</IfModule>
+
 ErrorDocument 404 /404.html
 
 <IfModule mod_headers.c>

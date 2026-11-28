@@ -23,7 +23,7 @@ The trigger answers every request in the same way and carries no product header.
 
 - **Do not let the proxy add headers** that name your organization or software, and do not leave the version of the proxy in a `Server` header.
 - **Let the proxy answer malformed requests.** The HTTP server of Nyktus rejects some of them with `400` or `431` before any handler runs, and that answer is its own. A proxy keeps such requests away, and it can limit the rate of requests.
-- **Use TLS with a certificate for the trigger host.** Sensors report to the trigger over HTTPS and verify the certificate. A certificate from a private authority needs the authority on the sensor, as the [sensor page](/guides/sensor#tls-and-a-private-authority) describes.
+- **Use TLS with a certificate for the trigger host.** Sensors report to the trigger over HTTPS and verify the certificate. A certificate from a private authority needs the authority on the sensor, as [TLS and a private authority](/guides/honeypots#tls-and-a-private-authority) describes.
 - **Give the trigger a host name of its own.** Nyktus refuses to start if the addresses of the console and the trigger name the same host.
 
 The [stealth considerations](/security/stealth) explain what an intruder can see of the proxy and the trigger host.
