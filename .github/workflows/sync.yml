@@ -65,30 +65,33 @@ jobs:
         if: ${{ steps.pin.outputs.changed == 'true' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           SERVER: ${{ steps.pin.outputs.server }}
           COMMIT: ${{ steps.pin.outputs.commit }}
         run: |
-          bot="${APP_SLUG}[bot]"
-          id="$(gh api "users/${bot}" --jq .id)"
+          set -o pipefail
           branch=sync/main-repository
           title="docs: document Nyktus ${SERVER}"
-          git config user.name "$bot"
-          git config user.email "${id}+${bot}@users.noreply.github.com"
-          gh auth setup-git
-          git switch --force-create "$branch"
-          git add sync.json data
+          base="$(git rev-parse HEAD)"
           # The documentation is released with the version of the server, so the release pull
           # request must propose exactly that. release-please reads the footer from the squash
           # commit, which GitHub builds from the commit or from the description, so both carry it.
           body="Moves the pin to Nyktus/nyktus@${COMMIT}, the newest release of the server and the sensor."
+          footer=""
           if [ "$SERVER" != "$(node -p "require('./.release-please-manifest.json')['.']")" ]; then
-            git commit --message "$title" --message "Release-As: ${SERVER}"
-            body="${body}"$'\n\n'"Release-As: ${SERVER}"
-          else
-            git commit --message "$title"
+            footer="Release-As: ${SERVER}"
+            body="${body}"$'\n\n'"${footer}"
           fi
-          git push --force origin "$branch"
+          # The branch starts anew from main each time.
+          if ! gh api --silent --method PATCH "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" \
+            -f sha="$base" -F force=true 2>/dev/null; then
+            gh api --silent --method POST "repos/${GITHUB_REPOSITORY}/git/refs" \
+              -f ref="refs/heads/${branch}" -f sha="$base"
+          fi
+          # main accepts only signed commits. A commit made with git here would carry no signature;
+          # one made through the API for the app is signed by GitHub.
+          mapfile -t files < <(git status --porcelain -- sync.json data | cut -c4-)
+          node scripts/commit-request.mjs "$GITHUB_REPOSITORY" "$branch" "$base" "$title" "$footer" "${files[@]}" |
+            gh api graphql --input - --jq '.data.createCommitOnBranch.commit.oid'
           if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
             gh pr create --base main --head "$branch" --title "$title" --body "$body"
           else
