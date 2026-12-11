@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.5.0](https://github.com/Nyktus/nyktus-docs/compare/nyktus-docs-v0.4.0...nyktus-docs-v0.5.0) (2026-12-11)
+
+
+### Documentation
+
+* describe the SMTP honeypot ([#48](https://github.com/Nyktus/nyktus-docs/issues/48)) ([02ad62f](https://github.com/Nyktus/nyktus-docs/commit/02ad62f7ed6877a5a09a8b87c097a7637c849ca7))
+* document Nyktus 0.5.0 ([#51](https://github.com/Nyktus/nyktus-docs/issues/51)) ([8ac69a1](https://github.com/Nyktus/nyktus-docs/commit/8ac69a10be2dd4614bdccc45e6286f345ccf2a17))
+* document Nyktus 0.5.0 ([#53](https://github.com/Nyktus/nyktus-docs/issues/53)) ([d0d41ce](https://github.com/Nyktus/nyktus-docs/commit/d0d41cea43c0cd49fe4638750838a38552887bb5))
+* make one page of the honeypots and the sensor ([#50](https://github.com/Nyktus/nyktus-docs/issues/50)) ([8bd34c3](https://github.com/Nyktus/nyktus-docs/commit/8bd34c38e6171084c9a628e32dc839a04d6405ac))
+
 ## [0.4.0](https://github.com/Nyktus/nyktus-docs/compare/nyktus-docs-v0.2.1...nyktus-docs-v0.4.0) (2026-11-18)
 
 
