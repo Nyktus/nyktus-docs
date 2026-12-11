@@ -50,7 +50,7 @@ The trigger answers a failed request like any other, so the log is the only plac
 | `trigger: recording failed` | error | The database could not record the request, for example because it was unreachable or slower than two seconds. `error` names the cause. |
 | `trigger: handler panicked` | error | A programming error; `panic` and `stack` describe it. The client still receives the regular answer. |
 | `trigger: requests not recorded` | warn | Requests of the honeytoken `honeytoken_id` beyond its [limit of events](/guides/honeytokens#what-an-event-records) in the last minute; `requests` is their number. |
-| `trigger: reports not recorded` | warn | Sessions of the honeypot `honeypot_id` beyond its [limit of events](/guides/honeypots#limits) in the last minute; `reports` is their number. |
+| `trigger: reports not recorded` | warn | Sessions of the honeypot `honeypot_id` beyond its limit of events in the last minute; `reports` is their number. |
 
 ## DNS
 
@@ -97,13 +97,14 @@ The [worker](/guides/incidents) logs what became of the events it processed, of 
 
 ## Sensor
 
-The [sensor](/guides/sensor) writes JSON to its standard error as well, one record per line, with the level set by `log_level` of its configuration. Its records name a honeypot by `honeypot_id`, the identifier from the console, and `service`. They hold counts and never the secret of a honeypot, a user name, a password, the fingerprint of a key, the version of a client or anything else that an attacker typed or sent. What an attacker can cause at will, such as connections that are refused or sessions that are dropped, is counted and written once a minute, not once for each occurrence.
+The [sensor](/guides/honeypots#logs) writes JSON to its standard error as well, one record per line, with the level set by `log_level` of its configuration. Its records name a honeypot by `honeypot_id`, the identifier from the console, and `service`. They hold counts and never the secret of a honeypot, a user name, a password, the fingerprint of a key, the version of a client or anything else that an attacker typed or sent. What an attacker can cause at will, such as connections that are refused or sessions that are dropped, is counted and written once a minute, not once for each occurrence.
 
 | Message | Level | Content |
 |---|---|---|
 | `sensor: honeypot listening` | info | A honeypot is bound. `listen` is the address it listens on. |
 | `sensor: started` | info | Every honeypot listens. `version` is the version of the sensor and `honeypots` their number. |
 | `sensor: stopped` | info | The sensor delivered what it could and ended. |
+| `sensor: activity` | info | Logged once a minute, and once more when the sensor stops, for each honeypot that had connections or reported sessions: `connections` it accepted and sessions `reported` to the trigger. Connections without reported sessions point to a wrong `trigger_url` or a trigger that cannot be reached. |
 | `sensor: failed` | error | The sensor did not start, for example because a port is taken. `error` names the honeypot and the cause; the exit code is 1. |
 | `sensor: heartbeat not delivered` | warn | The trigger could not be reached for the heartbeat of `honeypot_id`, after three repetitions. `error` is the failure of the transport, such as a connection that was refused, a certificate that was not accepted or a gateway failure with its status. This is how a wrong `trigger_url` or a missing private authority shows. The sensor keeps trying every five minutes. |
 | `sensor: reports not sent` | warn | Logged once a minute while there is something to count: `overflow` sessions that found the share of their honeypot in the queue full, `expired` sessions older than five minutes when their turn came, `failed` sessions that the transport failed for on every attempt and `shutdown` sessions that the stopping sensor could not deliver in time. |
