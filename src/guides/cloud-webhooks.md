@@ -85,4 +85,4 @@ The first 4096 bytes of each report, as text, never parsed and never part of an 
 - **Delay and repetition.** The record arrives after minutes, and a provider that does not see success in time sends the request again, so the same access can be reported twice. Azure may also suppress a second access from the same address and client within a short time.
 - **Your own tools raise the alert.** Anything of yours that reads every secret, role or container, such as an inventory or a backup, reads the decoy too.
 - **Not every access is matched.** The guide of each story lists what its rule matches, for example that listing the secrets of an account names no secret and raises nothing.
-- **Whoever can read the rule can read the URL.** An intruder with read access to EventBridge or to the action group sees it, and can send forged events until the limit of 10 events a minute stops them from adding more.
+- **Whoever can read the rule can read the URL.** An intruder with read access to EventBridge or to the action group sees it, and can send forged events until the limit of 100 events a minute stops them from adding more.

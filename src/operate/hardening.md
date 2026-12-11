@@ -18,7 +18,7 @@ Nyktus is built so that a wrong setting stops the server rather than weakening i
 
 - Create the logins of the roles with the script of [Database setup](/operate/database#set-up), and never start a role with the login of the owner. The server checks this outside development.
 - Run one installation per PostgreSQL cluster, because database roles are global to a cluster.
-- Allow the connections of the internet-facing host for its own logins only, and over TLS.
+- Allow the connections of the internet-facing host for its own logins only, and over TLS. If it may open no connection inwards at all, run it as an [edge](/operate/edge), allow only the collector to reach its fetch ports, and keep the secret of the collector off the edge host.
 - Back up the database and, separately, the encryption keys. Give backups a retention that fits the [retention of events](/guides/incidents#retention) and the [audit log](/operate/audit-log#retention). See [Backup](/operate/database#backup).
 
 ## Secrets
@@ -34,6 +34,7 @@ Nyktus is built so that a wrong setting stops the server rather than weakening i
 - Rate-limit the sign-in routes per client address.
 - List every proxy in `NYKTUS_TRUSTED_PROXIES`, and only proxies you operate, so that events and the audit log carry the address of the client. See [The client address](/operate/reverse-proxy#the-client-address).
 - Do not let the proxy of the trigger add headers or show its version.
+- Limit the requests of each address at the proxy of the trigger, and list the addresses of your sensors and log shippers as exceptions, so that a flood from their network does not drop their reports. See [The trigger](/operate/reverse-proxy#the-trigger).
 
 ## Accounts and keys
 
