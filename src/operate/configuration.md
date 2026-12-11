@@ -9,7 +9,7 @@ Nyktus reads its configuration from environment variables once at startup and re
 
 Every variable that holds a secret can instead be read from a file: set the same name with the suffix `_FILE` to the path of the file, for example `NYKTUS_CONSOLE_DATABASE_URL_FILE=/run/secrets/console-db`. A trailing line break in the file is ignored. Setting both forms is an error.
 
-Settings of a server role are only read when the role runs. A process started with `--roles=console` does not need the settings of other roles. `nyktus serve` requires `--roles`, a comma-separated list of `console`, `trigger`, `dns` and `worker`: some roles listen on the internet, so a process never starts a role that nobody asked for. A process that runs several roles needs the settings of each.
+Settings of a server role are only read when the role runs. A process started with `--roles=console` does not need the settings of other roles. `nyktus serve` requires `--roles`, a comma-separated list of `console`, `trigger`, `dns`, `worker` and `collector`: some roles listen on the internet, so a process never starts a role that nobody asked for. A process that runs several roles needs the settings of each.
 
 ## All commands
 
@@ -47,7 +47,7 @@ Settings of a server role are only read when the role runs. A process started wi
 
 ### Role `trigger`
 
-The trigger answers the URLs of [honeytokens](/guides/honeytokens) and records their requests. It also accepts the [reports](/guides/honeypots#what-a-sensor-reports) of sensors, a `POST` to `/` with the secret of a honeypot, and answers them like every other request. It is reached from the internet, usually through your reverse proxy, and sensors reach it from the monitored networks over TLS. Its public address, `NYKTUS_TRIGGER_URL`, is a setting of the console, which hands out the URLs; the trigger answers every host name. The sensor is configured with a file of its own, not with these variables; see [Sensor](/guides/sensor#configuration).
+The trigger answers the URLs of [honeytokens](/guides/honeytokens) and records their requests. It also accepts the [reports](/guides/honeypots#what-a-sensor-reports) of sensors, a `POST` to `/` with the secret of a honeypot, and answers them like every other request. It is reached from the internet, usually through your reverse proxy, and sensors reach it from the monitored networks over TLS. Its public address, `NYKTUS_TRIGGER_URL`, is a setting of the console, which hands out the URLs; the trigger answers every host name. The sensor is configured with a file of its own, not with these variables; see [Honeypots](/guides/honeypots#configuration).
 
 | Variable | Default | Description |
 |---|---|---|
@@ -86,6 +86,31 @@ The worker correlates the events of honeytokens into [incidents](/guides/inciden
 | `NYKTUS_INCIDENT_AUTO_CLOSE_DAYS` | `14` | Days without a new event after which the worker [closes an incident](/guides/incidents#inactive-incidents-close-themselves), between 1 and 365, or `0` to close incidents only by triage. |
 | `NYKTUS_EVENT_RETENTION_DAYS` | `180` | Days that [events](/guides/incidents#retention) are kept after they were recorded, and closed incidents with their alerts and deliveries after they closed, between 30 and 3650. |
 
+### Edge
+
+`NYKTUS_EDGE_ADDR` makes the roles `trigger` and `dns` of a process an [edge](/operate/edge): they record into memory instead of the database and serve what they received to the collector. The other settings are rejected without it. An edge refuses to start together with the roles `console`, `worker` and `collector`, and with any database URL (also with the suffix `_FILE`), `NYKTUS_ENCRYPTION_KEYS` or `NYKTUS_COLLECTOR_EDGE_SECRET`, because none of them belongs on a host that the internet reaches. `NYKTUS_TRIGGER_DATABASE_URL` and `NYKTUS_DNS_DATABASE_URL` are not read then.
+
+| Variable | Default | Description |
+|---|---|---|
+| `NYKTUS_EDGE_ADDR` | empty | Address and port of the fetch API, such as `192.0.2.20:8443`. An address that only the collector reaches, never the port of the trigger. |
+| `NYKTUS_EDGE_TLS_CERT_FILE` | required with the address | Certificate of the fetch API in PEM, for the name under which the collector reaches it. Read at startup. |
+| `NYKTUS_EDGE_TLS_KEY_FILE` | required with the address | Its key in PEM. |
+| `NYKTUS_EDGE_SECRET_HASH` | required with the address, secret | The 64 hexadecimal digits of the line `NYKTUS_EDGE_SECRET_HASH` that `nyktus edge-secret` prints. |
+| `NYKTUS_EDGE_BUFFER_BYTES` | `67108864` (64 MiB) | Room for the entries that wait, between 1 MiB and 1 GiB, shared by the trigger and the DNS role of the process. Reports of sensors take half, requests three eighths, DNS queries one eighth; heartbeats are kept apart. The process needs about as much memory again. |
+
+### Role `collector`
+
+The collector fetches what the edges received and records it. It listens on no port; it connects to the fetch API of each edge and to the database. It may run in a process with the console and the worker, and several collectors may fetch from the same edges.
+
+| Variable | Default | Description |
+|---|---|---|
+| `NYKTUS_COLLECTOR_DATABASE_URL` | required, secret | Connection URL of the collector's login role. See [Database setup](/operate/database). |
+| `NYKTUS_COLLECTOR_EDGES` | required | Comma-separated edges as `<name>=https://<host>[:<port>]`, at most 32, such as `trigger=https://edge.example.net:8443,dns=https://edge.example.net:8444`. A name has 1 to 63 lower-case letters, digits and hyphens and no hyphen at either end; it keeps the place of the collector on the edge, so renaming an edge starts anew. Two edges with one name or one address are refused. |
+| `NYKTUS_COLLECTOR_EDGE_SECRET` | required, secret | The line `NYKTUS_COLLECTOR_EDGE_SECRET` that `nyktus edge-secret` prints; one for all edges. |
+| `NYKTUS_COLLECTOR_CA_FILE` | empty | Certificates in PEM that the certificates of the edges are checked against, instead of those of the system. Use it for a self-signed certificate or one of your own authority. |
+
+The collector speaks TLS 1.3 only, also in development, verifies the certificate and its host name, reads no proxy from the environment and follows no redirect, which would send the secret elsewhere.
+
 ### Mail
 
 `NYKTUS_SMTP_HOST` enables the SMTP server through which the worker sends the mail of [alert channels of the type `email`](/guides/alerting#mail). The other settings are rejected without it. Only the worker reads them; the console accepts channels of the type `email` without them, and their deliveries are dead until the worker has a server.
@@ -117,6 +142,19 @@ The worker greets the server with the name of its host. It verifies the certific
 | `NYKTUS_OIDC_VIEWER_GROUPS` | empty | Comma-separated groups whose members are viewers. At least one of the three lists is required. |
 
 The redirect URI is `NYKTUS_CONSOLE_URL` followed by `/api/v1/oidc/callback`. Group names are compared exactly, including case; spaces around the commas are ignored.
+
+## `nyktus edge-secret`
+
+Prints a new secret for the collector and its hash for the edges, each as the line of the setting that takes it. It reads no setting.
+
+```sh
+nyktus edge-secret
+```
+
+```text
+NYKTUS_COLLECTOR_EDGE_SECRET=<43 characters>
+NYKTUS_EDGE_SECRET_HASH=<64 hexadecimal digits>
+```
 
 ## `nyktus admin`
 

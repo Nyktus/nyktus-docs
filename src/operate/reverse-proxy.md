@@ -23,8 +23,10 @@ The trigger answers every request in the same way and carries no product header.
 
 - **Do not let the proxy add headers** that name your organization or software, and do not leave the version of the proxy in a `Server` header.
 - **Let the proxy answer malformed requests.** The HTTP server of Nyktus rejects some of them with `400` or `431` before any handler runs, and that answer is its own. A proxy keeps such requests away, and it can limit the rate of requests.
-- **Use TLS with a certificate for the trigger host.** Sensors report to the trigger over HTTPS and verify the certificate. A certificate from a private authority needs the authority on the sensor, as the [sensor page](/guides/sensor#tls-and-a-private-authority) describes.
+- **Use TLS with a certificate for the trigger host.** Sensors report to the trigger over HTTPS and verify the certificate. A certificate from a private authority needs the authority on the sensor, as [TLS and a private authority](/guides/honeypots#tls-and-a-private-authority) describes.
 - **Give the trigger a host name of its own.** Nyktus refuses to start if the addresses of the console and the trigger name the same host.
+- **Limit the rate per client address, and answer as the trigger would beyond it:** an empty `200` for a `POST`, the image of the trigger for a path that ends with `.gif`, the redirect to `NYKTUS_TRIGGER_DEFAULT_REDIRECT` for anything else. A `429` would tell an attacker that the address is a trigger. A request beyond the limit is not recorded, and its sender takes the answer for a success, so leave out the addresses of your sensors and log shippers, which share the limit with everyone behind them. `deploy/compose/nginx/trigger.conf.template` does all of this, with the exceptions in `trigger-unlimited.conf`.
+- **While the trigger does not answer, give a `POST` a `502`** without a body, and everything else the redirect. Sensors and log shippers repeat a `POST` after a gateway error, and take any other answer for delivered.
 
 The [stealth considerations](/security/stealth) explain what an intruder can see of the proxy and the trigger host.
 

@@ -27,7 +27,7 @@ DNS honeytokens need the DNS role on a host that the resolvers of the internet r
 
 ## Get the release
 
-Skip this section if you run only containers. Each release publishes an archive per platform for Linux on x86-64 and arm64 and for macOS on arm64. The archive holds `nyktus`, one binary for all roles with the web console embedded, the licence and a notice, and has an SBOM (`*.sbom.spdx.json`) that lists the Go modules in the binary. The sensor has its own archives in the same release, see [the sensor](/guides/sensor#install).
+Skip this section if you run only containers. Each release publishes an archive per platform for Linux on x86-64 and arm64 and for macOS on arm64. The archive holds `nyktus`, one binary for all roles with the web console embedded, the licence and a notice, and has an SBOM (`*.sbom.spdx.json`) that lists the Go modules in the binary. The sensor has its own archives in the same release, see [Honeypots](/guides/honeypots#install).
 
 Download the archive for your platform, the checksums and their signature. Version `%%NYKTUS_VERSION%%` for Linux on x86-64:
 
@@ -172,6 +172,8 @@ The directory `deploy/compose` of the source holds a reference installation for 
 - The roles run in read-only containers without capabilities, as a user without root. The worker is a container of its own.
 - The console is reachable through the proxy only, on the address of `NYKTUS_CONSOLE_BIND`: use an internal address, because the console does not belong on the internet.
 - The trigger publishes its port on the loopback address for a proxy of your own, or on the address of `NYKTUS_TRIGGER_BIND` for an internal-only trigger. The profile `trigger-proxy` adds an nginx for it that logs no request and answers like the trigger where it answers itself. The profile `dns` adds the DNS role on port 53.
+- The profile `trigger-proxy` limits each client address to 30 requests a second, with a burst of 60, and answers beyond it as the trigger would, without recording. List the addresses of your sensors and log shippers in `nginx/trigger-unlimited.conf`, see [The trigger](/operate/reverse-proxy#the-trigger).
+- `edge.compose.yaml` runs the trigger and the DNS role on a host of their own without a database, and `collector.compose.yaml` adds the collector inside, see [Run the trigger in a perimeter network](/operate/edge).
 - The certificates are files you provide. The reference starts no certificate client.
 - An upgrade changes `NYKTUS_VERSION`, then `docker compose pull` and `docker compose up --detach`; the migrations run first. Until version 1.0.0, a release can change the initial migration. `migrate` then stops with `applied migration has been modified`, and the database has to be created anew.
 

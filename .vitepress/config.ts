@@ -28,7 +28,6 @@ const guides = [
       { text: 'DNS honeytokens', link: '/guides/dns-honeytokens' },
       { text: 'Report with a POST', link: '/guides/post-reports' },
       { text: 'Honeypots', link: '/guides/honeypots' },
-      { text: 'Sensor', link: '/guides/sensor' },
       { text: 'Log forwarding', link: '/guides/log-forwarding' },
       { text: 'Cloud webhooks', link: '/guides/cloud-webhooks' },
     ],
@@ -146,6 +145,7 @@ export default defineConfig({
             { text: 'Database setup', link: '/operate/database' },
             { text: 'First start', link: '/operate/first-start' },
             { text: 'Reverse proxy', link: '/operate/reverse-proxy' },
+            { text: 'Perimeter network', link: '/operate/edge' },
           ],
         },
         {

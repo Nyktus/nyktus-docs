@@ -151,7 +151,7 @@ If nothing arrives:
 |---|---|---|
 | The record never leaves the forwarder. | The audit policy is off on this controller, or a filter drops the event. | Check the policy with the table above, then the output of `stdout`. |
 | The forwarder sends, but no event appears. | Nyktus answers every `POST` with `200`, also for a value it does not know. The URL may be wrong, or the honeytoken disabled or over its limit. | Look for `trigger: request` in the [log](/operate/logs) of the trigger: `unknown`, `disabled` or `limited` is the `outcome`. |
-| The first event arrives, the next ones do not. | The honeytoken stores 10 events a minute, or `throttle` drops them. | The first event has opened the incident already; later events add detail only. |
+| The first event arrives, the next ones do not. | The honeytoken stores 100 events a minute, or `throttle` drops them. | The first event has opened the incident already; later events add detail only. |
 | The forwarder reports a certificate error. | The trigger presents a certificate that the controller does not trust. | Fix the certificate. Do not set `tls.verify: off`. |
 
 ## What Nyktus stores

@@ -88,7 +88,7 @@ An event of the DNS role holds the honeytoken with the techniques, severity and 
 | Prefix | The labels in front of the value, such as `vpn`, up to 200 characters. Characters other than letters, digits, `-` and `_` are replaced with `?`. The name itself is not stored. |
 | Type and transport | The type of the query, such as `A`, `AAAA` or `MX`, and `udp` or `tcp`. |
 
-A lookup usually reaches Nyktus as several queries, for example `A` and `AAAA`, and resolvers repeat queries. Each one is an event, up to the limit of 10 events per honeytoken and minute that covers HTTP and DNS together. A query that cannot be recorded within five minutes, for example while the database is unreachable, is dropped and counted in the log of the DNS role as `dns: queries not recorded`.
+A lookup usually reaches Nyktus as several queries, for example `A` and `AAAA`, and resolvers repeat queries. Each one is an event, up to the [limit of 100 events per honeytoken and minute](/guides/honeytokens#what-an-event-records) that covers HTTP and DNS together. A query that cannot be recorded within five minutes, for example while the database is unreachable, is dropped and counted in the log of the DNS role as `dns: queries not recorded`.
 
 ## Caching
 

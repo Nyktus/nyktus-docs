@@ -18,13 +18,13 @@ Nyktus is built so that a wrong setting stops the server rather than weakening i
 
 - Create the logins of the roles with the script of [Database setup](/operate/database#set-up), and never start a role with the login of the owner. The server checks this outside development.
 - Run one installation per PostgreSQL cluster, because database roles are global to a cluster.
-- Allow the connections of the internet-facing host for its own logins only, and over TLS.
+- Allow the connections of the internet-facing host for its own logins only, and over TLS. If it may open no connection inwards at all, run it as an [edge](/operate/edge), allow only the collector to reach its fetch ports, and keep the secret of the collector off the edge host.
 - Back up the database and, separately, the encryption keys. Give backups a retention that fits the [retention of events](/guides/incidents#retention) and the [audit log](/operate/audit-log#retention). See [Backup](/operate/database#backup).
 
 ## Secrets
 
 - Keep the encryption keys in your secret store. A lost key means lost secrets of second factors, alert channels and honeypots. See [Encryption keys](/operate/configuration#encryption-keys).
-- Make environment files and secret files readable by their administrator or the service account only. Do the same for the configuration and the secret files of every sensor. See [Secrets in files](/guides/sensor#secrets-in-files).
+- Make environment files and secret files readable by their administrator or the service account only. Do the same for the configuration and the secret files of every sensor. See [Secrets in files](/guides/honeypots#secrets-in-files).
 - Treat the setup URL like a password until you have used it. It is printed to standard output, which a log collection may keep. See [First start](/operate/first-start#how-the-setup-is-protected).
 - Treat the URL of each honeytoken that reports with a `POST` as a secret on the sender. See [What it costs](/guides/post-reports#what-it-costs).
 
@@ -34,6 +34,7 @@ Nyktus is built so that a wrong setting stops the server rather than weakening i
 - Rate-limit the sign-in routes per client address.
 - List every proxy in `NYKTUS_TRUSTED_PROXIES`, and only proxies you operate, so that events and the audit log carry the address of the client. See [The client address](/operate/reverse-proxy#the-client-address).
 - Do not let the proxy of the trigger add headers or show its version.
+- Limit the requests of each address at the proxy of the trigger, and list the addresses of your sensors and log shippers as exceptions, so that a flood from their network does not drop their reports. See [The trigger](/operate/reverse-proxy#the-trigger).
 
 ## Accounts and keys
 
@@ -52,7 +53,7 @@ Nyktus is built so that a wrong setting stops the server rather than weakening i
 ## Decoys
 
 - Choose a neutral host name for the trigger and a neutral DNS zone, and a default redirect that fits them. See [Stealth considerations](/security/stealth).
-- Run each sensor on a host with no other purpose. Change the default banners and create a host key of its own for each SSH honeypot. See [Sensor](/guides/sensor).
+- Run each sensor on a host with no other purpose. Change the default banners and create a host key of its own for each SSH honeypot. See [Honeypots](/guides/honeypots#run-it).
 - Exclude the addresses of honeypots from your own scanners, or accept their alerts. See [Severity](/guides/honeypots#severity).
 - Change the names and passwords of example files before you place them, and set their dates, owner and location so that they match their neighbors. See [Files and placement](/security/stealth#files-and-placement).
 

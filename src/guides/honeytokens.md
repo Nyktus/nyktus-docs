@@ -127,7 +127,7 @@ Nothing else is recorded: no cookies, no other headers, and a body only for a `P
 
 Events contain personal data, such as client addresses. Give an integration that needs them the scope `events:read`, and keep it from the others.
 
-At most 10 events per honeytoken and minute are recorded, over HTTP and DNS together, so that a flood of requests for one known URL cannot fill the database. The trigger counts the requests beyond the limit and logs their number once a minute as `trigger: requests not recorded` with the identifier of the honeytoken.
+A request is not recorded once 100 events of its honeytoken, over HTTP and DNS together, occurred within a minute before or after it, so that a flood of requests for one known URL cannot fill the database. The limit counts when an event occurred, not when it was recorded, so that what an [edge](/operate/edge) buffered during an outage is limited as it would have been live. The trigger counts the requests beyond the limit and logs their number once a minute as `trigger: requests not recorded` with the identifier of the honeytoken.
 
 ## Change and retire
 
