@@ -19,8 +19,9 @@ The server runs one or more roles in a process. You choose them with `--roles`, 
 | `trigger` | Answers the URLs of honeytokens and receives the reports of sensors. | Internet-facing |
 | `dns` | Is the authoritative name server for the zones of DNS honeytokens. | Internet-facing |
 | `worker` | Correlates events into incidents, delivers alerts and runs scheduled jobs. | Internal, outbound connections only |
+| `collector` | Fetches what an edge received and records it. Only needed for an edge. | Internal, outbound connections only |
 
-The roles never talk to each other. They communicate only through PostgreSQL, and each connects with a database role of its own that holds only the privileges the role needs.
+The roles communicate through PostgreSQL, with one exception: the collector fetches from an edge over HTTPS. Otherwise they never talk to each other, and each connects with a database role of its own that holds only the privileges the role needs.
 
 ### What the internet-facing roles can reach
 
@@ -45,3 +46,7 @@ Nyktus is built so that the console and the alert path sit outside the environme
 - **PostgreSQL:** run one Nyktus installation per PostgreSQL cluster, because database roles are global to a cluster.
 
 Sensors report to the trigger over HTTPS and send nothing else, so the monitored network needs outbound access to that one address.
+
+### A trigger without a database
+
+If a host that the internet reaches may open no connection inwards, run `trigger` and `dns` there as an **edge**: they keep what they receive in memory and answer without knowing whether anything exists, and the `collector` inside fetches it over HTTPS and records it. The edge holds no database login. See [Run the trigger in a perimeter network](/operate/edge).

@@ -145,6 +145,7 @@ export default defineConfig({
             { text: 'Database setup', link: '/operate/database' },
             { text: 'First start', link: '/operate/first-start' },
             { text: 'Reverse proxy', link: '/operate/reverse-proxy' },
+            { text: 'Perimeter network', link: '/operate/edge' },
           ],
         },
         {

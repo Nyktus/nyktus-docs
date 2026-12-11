@@ -993,8 +993,9 @@ paths:
       summary: Read the metrics
       description: |
         Returns the state of the queues of events and alerts, the incidents that
-        are not closed, the honeypots by whether a sensor reports for them and
-        the periodic tasks of the worker, in the text format
+        are not closed, the honeypots by whether a sensor reports for them, the
+        periodic tasks of the worker and the edges by whether the collector
+        fetched from them within the last five minutes, in the text format
         of Prometheus, version 0.0.4. Every metric is a gauge with the prefix
         `nyktus_`. Values are aggregates, and labels name only fixed states and
         tasks, never a resource, an address or a name.
@@ -2067,7 +2068,7 @@ paths:
           description: Lists only honeypots of this service.
           schema:
             type: string
-            enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+            enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
         - name: enabled
           in: query
           description: Lists only enabled (`true`) or disabled (`false`) honeypots.
@@ -2103,7 +2104,7 @@ paths:
       description: |
         Creates a honeypot with a new secret of 256 random bits, which the
         sensor presents to the trigger. The response shows the secret together
-        with the entry for the configuration file of the sensor
+        with a configuration file of the sensor for the honeypot
         (`sensor_config`). The server keeps a hash of the secret, by which the
         trigger finds the honeypot, and the secret sealed, so that
         `GET /api/v1/honeypots/{id}/secret` shows it again. To replace a lost
@@ -2275,7 +2276,7 @@ paths:
       summary: Show the secret of a honeypot again
       description: |
         Returns the secret that the sensor of the honeypot presents, with the
-        entry for its configuration file (`sensor_config`). It stands in plain
+        configuration file of its sensor (`sensor_config`). It stands in plain
         text in that file anyway, so those who may change honeypots can read it
         again. The server keeps it sealed with AES-256-GCM; the trigger finds a
         honeypot by a hash of it and cannot read it.
@@ -2320,7 +2321,7 @@ paths:
         Gives a honeypot a new secret of 256 random bits. The old secret stops
         working at once, so a sensor that still uses it is shut out until it
         is configured with the new one. The response shows the new secret
-        together with the entry for the configuration file of the sensor
+        together with a configuration file of the sensor for the honeypot
         (`sensor_config`); `GET /api/v1/honeypots/{id}/secret` shows it again.
 
         The honeypot forgets what its sensor last reported: its `status` is
@@ -2966,7 +2967,8 @@ paths:
         at a time. To read the next page, pass the `next_cursor` of a response
         as `cursor`, with the same filter. The order follows `recorded_at`, not
         `occurred_at`: a DNS query can be recorded up to five minutes after it
-        arrived, and is listed when it was recorded. The events of a honeytoken
+        arrived, and whatever an edge without a database buffered up to an hour
+        after it, and each is listed when it was recorded. The events of a honeytoken
         or honeypot are among those of its incidents, or of the incidents of its
         scenario, which also hold the events of the other honeytokens and
         honeypots of the scenario; `resource_id` names the resource of each.
@@ -4396,7 +4398,7 @@ components:
                 type: string
               service:
                 type: string
-                enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+                enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
         files:
           type: array
           description: |
@@ -4520,7 +4522,7 @@ components:
           format: uuid
         service:
           type: string
-          enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+          enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
           description: The network service that the sensor emulates. It cannot be changed.
         name:
           type: string
@@ -4576,7 +4578,7 @@ components:
           format: uuid
         service:
           type: string
-          enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+          enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
         name:
           type: string
         notes:
@@ -4615,14 +4617,23 @@ components:
         sensor_config:
           type: string
           description: |
-            The entry of this honeypot for the configuration file of the
-            sensor: a list item for `honeypots:`, in YAML, with the identifier,
-            the service, the usual port of the service as the address to listen
-            on, and the secret. For `ssh` it also names the file of the host
-            key, which the operator creates. For `tcp`, which has no usual port,
-            the address is empty and the sensor does not start before the
-            operator has named the ports. It holds the secret. Name and notes
-            are not part of it.
+            A configuration file of the sensor for this honeypot, in YAML: the
+            address of the trigger as the console knows it (`trigger_url`), the
+            environment (`development` if that address uses `http`, which the
+            sensor refuses otherwise, and `production` else), the default level
+            of the log (`info`, which logs once a minute for each honeypot how
+            many connections it accepted and how many sessions reached the
+            trigger) and, under `honeypots:`, the entry of this honeypot. The
+            entry holds the identifier, the service, the usual port of the
+            service as the address to listen on, and the secret; to run several
+            honeypots on one sensor, copy their entries into one file. For `ssh`
+            the entry also names the file of the host key, which the operator
+            creates. For `mcp` and `smtp` it holds what the server presents,
+            with empty values, and for `smtp` the files of the certificate,
+            which the operator provides; the sensor does not start before they
+            are filled in. For `tcp`, which has no usual port, the address is
+            empty and the sensor does not start before the operator has named
+            the ports. It holds the secret. Name and notes are not part of it.
 
     HoneypotSecret:
       type: object
@@ -4634,7 +4645,7 @@ components:
           format: uuid
         service:
           type: string
-          enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+          enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
           description: The network service that the sensor emulates. It cannot be changed.
         name:
           type: string
@@ -4686,14 +4697,23 @@ components:
         sensor_config:
           type: string
           description: |
-            The entry of this honeypot for the configuration file of the
-            sensor: a list item for `honeypots:`, in YAML, with the identifier,
-            the service, the usual port of the service as the address to listen
-            on, and the secret. For `ssh` it also names the file of the host
-            key, which the operator creates. For `tcp`, which has no usual port,
-            the address is empty and the sensor does not start before the
-            operator has named the ports. It holds the secret. Name and notes
-            are not part of it.
+            A configuration file of the sensor for this honeypot, in YAML: the
+            address of the trigger as the console knows it (`trigger_url`), the
+            environment (`development` if that address uses `http`, which the
+            sensor refuses otherwise, and `production` else), the default level
+            of the log (`info`, which logs once a minute for each honeypot how
+            many connections it accepted and how many sessions reached the
+            trigger) and, under `honeypots:`, the entry of this honeypot. The
+            entry holds the identifier, the service, the usual port of the
+            service as the address to listen on, and the secret; to run several
+            honeypots on one sensor, copy their entries into one file. For `ssh`
+            the entry also names the file of the host key, which the operator
+            creates. For `mcp` and `smtp` it holds what the server presents,
+            with empty values, and for `smtp` the files of the certificate,
+            which the operator provides; the sensor does not start before they
+            are filled in. For `tcp`, which has no usual port, the address is
+            empty and the sensor does not start before the operator has named
+            the ports. It holds the secret. Name and notes are not part of it.
 
     HoneypotPage:
       type: object
@@ -4715,7 +4735,7 @@ components:
       properties:
         service:
           type: string
-          enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+          enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
         name:
           type: string
           minLength: 1
@@ -5227,7 +5247,7 @@ components:
       properties:
         service:
           type: string
-          enum: [ssh, telnet, postgres, ldap, mcp, tcp]
+          enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
           description: The service of the honeypot when the session ended.
         event_type:
           type: string

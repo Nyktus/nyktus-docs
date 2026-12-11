@@ -57,4 +57,4 @@ The body can hold personal data, such as account names and addresses, and everyo
 
 ## What it costs
 
-Whoever knows the URL can send forged events, and can use the limit of 10 events per honeytoken and minute up, so that later reports of the real sender are not stored. The first event of an incident has already raised the alert. Keep the URL in the configuration of the sender, readable only by its service account, send it over HTTPS, and let the sender report only matches instead of its whole stream, so that benign records do not use the limit.
+Whoever knows the URL can send forged events, and can use the limit of 100 events per honeytoken and minute up, so that later reports of the real sender are not stored. The first event of an incident has already raised the alert. Keep the URL in the configuration of the sender, readable only by its service account, send it over HTTPS, and let the sender report only matches instead of its whole stream, so that benign records do not use the limit.

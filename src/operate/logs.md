@@ -32,7 +32,7 @@ The trigger writes one record with the message `trigger: request` per request. I
 | Field | Content |
 |---|---|
 | `method` | HTTP method. |
-| `outcome` | `recorded` (an event was stored, or a heartbeat accepted), `unknown` (the value belongs to no honeytoken, or the secret to no honeypot), `disabled`, `limited` (the honeytoken or honeypot reached its limit of events), `duplicate` (a session had been recorded before), `rejected` (a report that the trigger does not accept; see `reason`), `failed` (recording failed; see the error record before it), or `not_looked_up` (the path holds no value, or the method is none of `GET`, `HEAD` and `POST`; a `POST` to `/` without a secret of the form of one). |
+| `outcome` | `recorded` (an event was stored, or a heartbeat accepted), `unknown` (the value belongs to no honeytoken, or the secret to no honeypot), `disabled`, `limited` (the honeytoken or honeypot reached its limit of events), `duplicate` (a session had been recorded before), `rejected` (a report that the trigger does not accept; see `reason`), `failed` (recording failed; see the error record before it), `queued` (an [edge](/operate/edge) holds the request or report for the collector), `dropped` (an edge had no room for it), or `not_looked_up` (the path holds no value, or the method is none of `GET`, `HEAD` and `POST`; a `POST` to `/` without a secret of the form of one). |
 | `honeytoken_id` | The identifier of the honeytoken, unless its value is unknown. |
 | `report` | `session` or `heartbeat`, for a report of a sensor that the trigger read. |
 | `honeypot_id` | The identifier of the honeypot, unless its secret is unknown. |
@@ -58,7 +58,7 @@ The DNS role writes one record with the message `dns: query` per query of a name
 
 | Field | Content |
 |---|---|
-| `outcome` | `recorded`, `unknown`, `disabled`, `limited` or `failed`, as for the trigger. |
+| `outcome` | `recorded`, `unknown`, `disabled`, `limited`, `failed`, `queued` or `dropped`, as for the trigger. |
 | `honeytoken_id` | The identifier of the honeytoken, unless its value is unknown. |
 | `qtype` | The type of the query, such as `A` or `TYPE65280`. |
 | `transport` | `udp` or `tcp`. |
@@ -72,6 +72,37 @@ Other queries, such as those of names without a value or outside the zones, are 
 | `dns: recording failed` | error | The database could not record the query, for example because it was unreachable or slower than two seconds. `error` names the cause. |
 | `dns: handler panicked` | error | A programming error; `panic` and `stack` describe it. |
 | `dns: queries not recorded` | warn | Logged once a minute. With `reason` `limit`: queries of the honeytoken `honeytoken_id` beyond its [limit of events](/guides/honeytokens#what-an-event-records). With `reason` `queue_full`: queries that arrived while too many others were waiting to be recorded, for example during a flood. With `reason` `stale`: queries that waited more than five minutes to be recorded, for example while the database was unreachable. `queries` is their number. |
+
+## Edge
+
+An [edge](/operate/edge) logs `trigger: request` and `dns: query` as above, with the outcome `queued` or `dropped`, and counts what became of its entries. It never logs an entry, a value or the secret of the collector.
+
+| Message | Level | Content |
+|---|---|---|
+| `edge: listening` | info | The fetch API listens on `addr`; `buffer_bytes` is the room for entries. |
+| `edge: entries` | info | Logged once a minute while there is something to count: entries `queued`, `fetched` by the collector, and `waiting` now. |
+| `edge: entries dropped` | warn | Logged once a minute: `entries` that were dropped with `reason` `full` (the share of their kind was full), `too_old` (they waited an hour) or `too_large` (a heartbeat beyond 1 KiB). |
+| `edge: fetches refused` | warn | Logged once a minute: `requests` to the fetch API without the secret of the collector. |
+| `edge: handshakes failed` | warn | Logged once a minute: `connections` to the fetch API that failed in TLS, for example a client that speaks a version older than 1.3 or does not trust the certificate. |
+| `edge: entries lost on stop` | warn | The process stopped while `entries` were not fetched, after waiting ten seconds for the collector. |
+| `edge: answering failed` | error | The edge could not encode an answer of the fetch API. `error` names the cause. |
+| `edge: stopped` | info | The fetch API stopped. |
+
+## Collector
+
+The collector logs per edge, named by `edge`. It counts entries and never logs their content.
+
+| Message | Level | Content |
+|---|---|---|
+| `collector: started` | info | `edges` lists the names of the edges it fetches from. |
+| `collector: entries` | info | Logged once a minute per edge while there is something to count: requests, queries and sessions `recorded`, `heartbeats`, and `unknown`, `disabled`, `limited`, `duplicate` and `invalid`, as the outcomes of the trigger. |
+| `collector: entries skipped` | error | `entries` were not recorded because they are at fault themselves, for example a form that the trigger would not send; `reason` names the last cause. The edge may be taken over. |
+| `collector: pulling failed` | error | A fetch or its recording failed, and the collector tries again after up to 30 seconds. `error` names the cause, such as an unreachable edge, a certificate it does not accept, or a report of a later version, which waits until the collector is updated. |
+| `collector: edge restarted, entries that were not fetched are lost` | warn | The edge is a new process, and what the old one held is gone. |
+| `collector: entries released by someone else` | error | The edge released entries up to `released_up_to`, beyond what the collector recorded (`recorded_up_to`): someone else fetched with the secret of the collector. Create a new secret and check who reaches the fetch port. |
+| `collector: entries were released before the first fetch` | warn | The collector had no place on the edge yet, as after renaming the edge or with a new database, and the edge had released entries up to `released_up_to`. |
+| `collector: another collector recorded first` | debug | Another collector recorded the same entries; nothing was lost. |
+| `collector: stopped` | info | The collector stopped. |
 
 ## Worker
 

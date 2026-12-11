@@ -1,14 +1,14 @@
 {
   "repository": "Nyktus/nyktus",
-  "ref": "0d4cc656326d54dbb8fe20e958856117378dea52",
+  "ref": "97f3925ba236a3705d416c961963298e5ba776db",
   "files": {
     "data/openapi.yaml": {
       "source": "api/openapi.yaml",
-      "sha256": "1116d1118415fcc6c7be2dd719527e12a8c5064353dc55fbdb6d0fb7bc893fb1"
+      "sha256": "7b4314105e4514acb045d3826de33b2f4e8033dd394a248d63d7ccb1cfb9fcf4"
     },
     "data/deception-catalog.json": {
       "source": "docs/public/deception-catalog.json",
-      "sha256": "7c0968438bbbb6175f48fed4f4a7cfed140537b34a3803d33103405dcd01ce0d"
+      "sha256": "5f4236f163ef11074d42655e9a8e75f09560f685714de5223ae8eeeb93f25204"
     },
     "data/releases.json": {
       "source": ".release-please-manifest.json",

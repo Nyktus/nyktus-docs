@@ -43,6 +43,7 @@ Every metric is a gauge. Values are aggregates; labels name only a fixed status 
 | `nyktus_alert_deliveries_oldest_due_age_seconds` | | How long the delivery that has been due longest has waited. |
 | `nyktus_incidents` | `status`: `open`, `acknowledged` | Incidents that are not closed. |
 | `nyktus_honeypots` | `status`: `never`, `online`, `offline` | Honeypots by their [status](/guides/honeypots#status), disabled ones included. All three values are always reported, also with `0`. |
+| `nyktus_edges` | `status`: `current`, `stale` | [Edges](/operate/edge) of the collector by whether it fetched from them within the last five minutes. An edge that the collector has never reached counts as `stale`. |
 | `nyktus_periodic_task_last_success_timestamp_seconds` | `task` | When a periodic task last ran to its end. |
 | `nyktus_periodic_task_last_failure_timestamp_seconds` | `task` | When a periodic task last failed. |
 | `nyktus_periodic_task_last_rows` | `task` | Rows that the last successful run removed or changed. |
@@ -54,6 +55,7 @@ Every metric is a gauge. Values are aggregates; labels name only a fixed status 
 - **Events not processed.** `nyktus_event_jobs_oldest_age_seconds > 300` or `nyktus_event_jobs_retrying > 0`: events wait, and their alerts with them.
 - **Alerts not delivered.** `nyktus_alert_deliveries{status="dead"} > 0` after a change, or `nyktus_alert_deliveries_oldest_due_age_seconds > 300`: a channel does not accept alerts. [Retry](/guides/alerting#read-and-retry-deliveries) dead deliveries once the channel works.
 - **A sensor stopped.** `nyktus_honeypots{status="offline"} > 0`: no sensor has reported for a honeypot in 15 minutes. A honeypot that nobody reaches raises no alert, so this is the only sign that a sensor stopped, lost its connection to the trigger or no longer runs a honeypot. A honeypot that you removed from the sensor stays offline until you delete it in the console. `nyktus_honeypots{status="never"} > 0` for longer than it takes to set up a sensor means that a sensor has not yet reported with the current secret.
+- **An edge is not fetched.** `nyktus_edges{status="stale"} > 0` for five minutes: the collector has not fetched from an edge for ten minutes, and its entries are dropped after an hour. The log of the collector names the cause as `collector: pulling failed`.
 - **A periodic task fails.** `nyktus_periodic_task_last_failure_timestamp_seconds > nyktus_periodic_task_last_success_timestamp_seconds`: the log of the worker names the cause as `worker: job failed`.
 
 Monitor the processes themselves, their memory and their connections, with the tools of your platform; Nyktus reports no metrics of the Go runtime.

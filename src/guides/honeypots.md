@@ -407,7 +407,7 @@ Do not put a `tcp` honeypot on a port that a real service of the host needs. A s
 
 A report waits in a queue with room for 256 sessions of each honeypot and is sent by four workers. Because the trigger answers every report alike, the sensor cannot tell whether one was stored. It repeats a request only when the transport fails: a refused connection, a timeout, a certificate that is not accepted, or a proxy in front of the trigger that answers 502, 503 or 504. It repeats at most three times, after 1, 3 and 9 seconds, follows no redirect, and sends the secret to the configured address and to no other.
 
-The server takes the age of a session within five minutes. A session that waits longer is dropped and counted. A session is also dropped when its honeypot's share of the queue is full, so that a flood at one honeypot does not take the places of the others.
+The server takes the age of a session within five minutes. A report that waits on an [edge](/operate/edge) keeps its time for up to an hour more. A session that waits longer is dropped and counted. A session is also dropped when its honeypot's share of the queue is full, so that a flood at one honeypot does not take the places of the others.
 
 The sensor sends a heartbeat for each honeypot when it starts and every five minutes. Heartbeats do not use the queue, so neither a slow trigger nor an attacker who fills the queue can make a honeypot look offline.
 

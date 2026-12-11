@@ -14,7 +14,7 @@ Each server role connects with a login of its own that holds only the privileges
 | Role | Purpose |
 |---|---|
 | `nyktus_owner` | Owns the database and runs `nyktus migrate`. A running server never uses it. |
-| `nyktus_console_login`, `nyktus_trigger_login`, `nyktus_worker_login`, and `nyktus_dns_login` with `--dns` | The login of one server role. Each is a member of the group role of its server role, which the migrations grant the privileges. |
+| `nyktus_console_login`, `nyktus_trigger_login`, `nyktus_worker_login`, `nyktus_dns_login` with `--dns`, and `nyktus_collector_login` with `--collector` | The login of one server role. Each is a member of the group role of its server role, which the migrations grant the privileges. |
 
 The point of this separation is what an internet-facing role cannot do, which [Architecture](/getting-started/architecture#what-the-internet-facing-roles-can-reach) explains: the trigger and the DNS role can read no table, and each can record only its own kind of request. Role names are global to a PostgreSQL cluster, so run one Nyktus installation per cluster.
 
@@ -48,6 +48,7 @@ The script generates a random password for each login and writes it to a file, n
 | `--client-host HOST[:PORT]` | The address in the URLs. Default: `PGHOST` and `PGPORT`. |
 | `--sslmode MODE` | The `sslmode` of the URLs. Default: `verify-full`, which needs TLS on the database with a certificate for that host name. Use `disable` only on a database that no network reaches. |
 | `--dns` | Also create the login of the DNS role, for [DNS honeytokens](/guides/dns-honeytokens). |
+| `--collector` | Also create the login of the collector, for an [edge](/operate/edge). |
 | `--out DIRECTORY` | Where the files go. Default: `./nyktus-database`. |
 | `--database NAME` | The name of the database. Default: `nyktus`. |
 
@@ -89,6 +90,7 @@ Use this if you have no superuser, for example on a managed database, or want to
    CREATE ROLE nyktus_trigger_login LOGIN PASSWORD '<trigger password>' IN ROLE nyktus_trigger;
    CREATE ROLE nyktus_dns_login     LOGIN PASSWORD '<dns password>'     IN ROLE nyktus_dns;
    CREATE ROLE nyktus_worker_login  LOGIN PASSWORD '<worker password>'  IN ROLE nyktus_worker;
+   CREATE ROLE nyktus_collector_login LOGIN PASSWORD '<collector password>' IN ROLE nyktus_collector;
    ```
 
 4. Apply the migrations with `NYKTUS_DATABASE_URL` set to the URL of the owner, as above.
@@ -98,9 +100,11 @@ The server checks the logins when it starts, see [the privilege check](#the-priv
 
 ## The privilege check
 
-Outside development, the server refuses to start if the login of a role can bypass the separation. It checks that the login is not a superuser, cannot bypass row-level security, cannot create roles or databases, cannot start replication, is not a member of `pg_read_all_data`, `pg_write_all_data`, `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`, and owns neither the database nor the schema. Use the logins above, never the owner.
+Outside development, the server refuses to start if the login of a role can bypass the separation. It checks that the login is not a superuser, cannot bypass row-level security, cannot create roles or databases, cannot start replication, is not a member of `pg_read_all_data`, `pg_write_all_data`, `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`, owns neither the database nor the schema, and does not set another role when it connects, such as with `options=-c role=...` in the URL or `ALTER ROLE ... SET role`. Use the logins above, never the owner.
 
 The trigger and the DNS role refuse to start unless their login can execute its recording function and do nothing else: no table, no other function, no objects in the schema, and no membership in another role, even one it does not inherit from. That catches, for example, the login of the console named by mistake in `NYKTUS_TRIGGER_DATABASE_URL`.
+
+The collector refuses to start unless its login can execute the recording functions of the trigger and the DNS role and keep its place on each edge in `edge_cursors`, and nothing else.
 
 The worker refuses to start unless its login stays within its own tables, executes only the functions of its periodic tasks, and holds no privilege that `nyktus_worker` lacks, such as one granted to the login directly.
 

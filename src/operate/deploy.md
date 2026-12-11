@@ -172,6 +172,8 @@ The directory `deploy/compose` of the source holds a reference installation for 
 - The roles run in read-only containers without capabilities, as a user without root. The worker is a container of its own.
 - The console is reachable through the proxy only, on the address of `NYKTUS_CONSOLE_BIND`: use an internal address, because the console does not belong on the internet.
 - The trigger publishes its port on the loopback address for a proxy of your own, or on the address of `NYKTUS_TRIGGER_BIND` for an internal-only trigger. The profile `trigger-proxy` adds an nginx for it that logs no request and answers like the trigger where it answers itself. The profile `dns` adds the DNS role on port 53.
+- The profile `trigger-proxy` limits each client address to 30 requests a second, with a burst of 60, and answers beyond it as the trigger would, without recording. List the addresses of your sensors and log shippers in `nginx/trigger-unlimited.conf`, see [The trigger](/operate/reverse-proxy#the-trigger).
+- `edge.compose.yaml` runs the trigger and the DNS role on a host of their own without a database, and `collector.compose.yaml` adds the collector inside, see [Run the trigger in a perimeter network](/operate/edge).
 - The certificates are files you provide. The reference starts no certificate client.
 - An upgrade changes `NYKTUS_VERSION`, then `docker compose pull` and `docker compose up --detach`; the migrations run first. Until version 1.0.0, a release can change the initial migration. `migrate` then stops with `applied migration has been modified`, and the database has to be created anew.
 
