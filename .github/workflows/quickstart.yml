@@ -65,6 +65,9 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         with:
           go-version-file: nyktus/go.mod
+          # Runs on main build code of another repository; writing no cache keeps that
+          # code from leaving anything behind for later runs.
+          cache: false
       # The page connects to the honeypot with nc. The runner image has the OpenBSD
       # netcat; this makes sure of it, so that the test does not depend on the image.
       - name: Make sure nc is there
