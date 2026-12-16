@@ -45,7 +45,7 @@ The password has 12 to 128 characters. The activation does not sign the user in,
 
 - **Deactivating** (`"status": "deactivated"`) blocks the sign-in, ends every session and removes an open activation or reset link. The password is kept.
 - **Reactivating** (`"status": "active"`) lets the user sign in again with their password and ends a lock. An account that never set a password returns to `pending` and needs a new activation link.
-- **Accounts of the identity provider** follow their groups, so their role cannot be changed here (`409`, `oidc_account`) and they get no reset link. To lock such a user out, deactivate the account. Deleting it does not help, because the next sign-in creates it again.
+- **Accounts of the identity provider** follow their groups, so their role cannot be changed here (`409`, `oidc_account`) and they get no reset link. Changes in the provider do not reach a session that is already open, so to lock such a user out, deactivate the account. Deleting it does not help, because the next sign-in creates it again.
 
 [`DELETE /api/v1/users/<id>`](/api/reference/users#deleteUser) deletes an account with its sessions and its open link. API keys that the account created stay valid. Entries of the account in the audit log keep a copy of its address and display name.
 
