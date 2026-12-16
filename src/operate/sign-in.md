@@ -16,6 +16,19 @@ Users can sign in through an OpenID Connect provider such as Keycloak, Microsoft
 3. Set `NYKTUS_OIDC_ISSUER`, `NYKTUS_OIDC_CLIENT_ID`, `NYKTUS_OIDC_CLIENT_SECRET` and the groups of each role. See the [configuration](/operate/configuration#sign-in-through-an-identity-provider).
 4. Complete the [first start](/operate/first-start) as usual. The first administrator signs in with a password, because the provider cannot create it.
 
+With the reference installation of Compose, put the settings into `.env`, where `.env.example` lists them in the section "Sign-in and sessions", and run `docker compose up --detach`. Separate groups with commas and scopes with spaces:
+
+```sh
+NYKTUS_OIDC_ISSUER=https://idp.example.com
+NYKTUS_OIDC_CLIENT_ID=nyktus
+NYKTUS_OIDC_CLIENT_SECRET=<client-secret>
+NYKTUS_OIDC_ADMIN_GROUPS=nyktus-admins
+NYKTUS_OIDC_USER_GROUPS=nyktus-users
+NYKTUS_SESSION_IDLE_TIMEOUT=30m
+```
+
+The client secret then stands in `.env` like the database passwords. `NYKTUS_OIDC_CLIENT_SECRET_FILE` reaches the console too, but the path counts inside the container and the reference mounts no file there, so use it only with a mount of your own, and set only one of the two.
+
 ### Accounts and roles
 
 - **An account is created at the first sign-in.** It is named by the issuer and the subject of the provider, never by its email address. Nyktus never links it to an existing account by address: if another account has the address, the sign-in is rejected. Delete the other account first if it belongs to the same person.
