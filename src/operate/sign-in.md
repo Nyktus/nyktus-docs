@@ -28,7 +28,7 @@ Users can sign in through an OpenID Connect provider such as Keycloak, Microsoft
 
 ### Confirming sensitive actions
 
-Creating an API key, removing the second factor of another account, and creating or changing an alert channel other than by renaming it require a fresh authentication, because a taken-over session must not be able to do any of them. A local administrator gives the password with the request. An administrator of the provider leaves it out and signs in at the provider again first. For the next five minutes, that session may perform these actions. Afterwards, or in another session, they get `403` with the code `reauthentication_required`.
+Creating an API key, removing the second factor of another account, and creating or changing an alert channel other than by renaming it require a fresh authentication, because a taken-over session must not be able to do any of them. A local administrator gives the password with the request. An administrator of the provider leaves it out and signs in at the provider again first: the dialog of the console opens the sign-in in a new tab, which says when to close it. Then confirm in the first tab; what you entered there stays. For the next five minutes, that session may perform these actions. Afterwards, or in another session, they get `403` with the code `reauthentication_required`.
 
 The confirmation fails if the provider confirms another user, does not report that it asked for the credentials again (the claim `auth_time`, which the provider must send when asked with `max_age`), or reports groups that no longer give the role of the account. Clocks of Nyktus and the provider may differ by up to a minute.
 
@@ -40,13 +40,14 @@ With a provider, only administrators sign in with a password by default (`NYKTUS
 
 - If the provider is unreachable when the console starts, the console starts anyway, logs a warning and tries again every 30 seconds, then less often, up to every 5 minutes. Until it reaches the provider, `GET /api/v1/oidc/authorize` answers `503`, and local administrators sign in with their password.
 - A sign-in must be completed within ten minutes. The cookie `__Host-nyktus_oidc` binds it to the browser that started it.
+- A sign-in that starts from a link into the console, such as the link of an alert to its incident, ends on that page. A sign-in that fails ends on the sign-in page.
 - Signing out ends the session in Nyktus only, not the session at the provider. The next sign-in may therefore complete without a password prompt.
 - The requests to the provider bypass the protection against requests to internal addresses that other outgoing requests receive, because the provider is often reachable only internally. They use HTTPS, which is required outside development.
 
 ## Sessions
 
 - A session ends after a period without requests (`NYKTUS_SESSION_IDLE_TIMEOUT`, one hour by default) and at the latest after its maximum age (`NYKTUS_SESSION_MAX_AGE`, 12 hours by default), and when the user signs out.
-- The cookie `__Host-nyktus_session` is `Secure`, `HttpOnly` and `SameSite=Strict`. The console must therefore be reached over HTTPS.
+- The cookie `__Host-nyktus_session` is `Secure`, `HttpOnly` and `SameSite=Strict`. The console must therefore be reached over HTTPS. If the browser does not keep the cookie, the console says so after the sign-in: "You were signed in, but the browser did not keep the session cookie. Open the console over HTTPS and allow its cookies."
 - The database stores only a hash of the session token. Signing in again ends the session that the browser held before.
 - Changing or resetting the password, enabling or removing the second factor, deactivating the account and changing its role end its sessions.
 - Integrations use API keys, not sessions. See [Authentication](/api/authentication).
