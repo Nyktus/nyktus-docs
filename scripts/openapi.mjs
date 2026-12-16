@@ -20,6 +20,7 @@ const methods = ['get', 'put', 'post', 'patch', 'delete']
 const tagTitles = {
   'api-keys': 'API keys',
   alerting: 'Alert channels',
+  attack: 'ATT&CK techniques',
   audit: 'Audit log',
   catalog: 'Deception catalog',
 }

@@ -7,7 +7,7 @@ description: Send the Windows events that requests for decoy accounts raise on a
 
 A decoy account in Active Directory raises no request that Nyktus can see. Whoever asks a domain controller for a ticket for it, or tries to sign in as it, leaves a record in the Security log of that controller. After this page, a log forwarder on each domain controller reports those records to Nyktus, and the first one opens an incident.
 
-The page uses [Fluent Bit](https://docs.fluentbit.io) and the story [Decoy accounts in the directory](/guides/catalog-reference#ad-decoy-accounts) of the [deception catalog](/guides/catalog), whose guide names the account, the event and the test for each decoy. It assumes that you applied the story to a scenario and that you administer the domain controllers.
+The page uses [Fluent Bit](https://docs.fluentbit.io) and the deception `ad-decoy-accounts` (Decoy accounts in the directory) of the [deception catalog](/guides/catalog), whose guide names the account, the event and the test for each decoy. It assumes that you created the accounts and a [scenario](/guides/scenarios) for them, and that you administer the domain controllers.
 
 ## How the report reaches Nyktus
 
@@ -17,31 +17,22 @@ The forwarder reads the Security log, keeps the events about your decoy accounts
 
 A Security log belongs to one controller, so a request appears only in the log of the controller that served it. Every controller needs a forwarder, and every forwarder needs a honeytoken of its own: the alert names the honeytoken and never the body of the event, so it tells you which controller reported only if each has its own.
 
-Applying the story created one honeytoken, `Ingest`. Rename it after the first controller, then create one for each further controller and add it to the scenario. Use the severity and the techniques of the first honeytoken, which you read with [`GET /api/v1/honeytokens/<id>`](/api/reference/honeytokens#getHoneytoken):
+Create a `web_url` honeytoken for each controller, named after it, in the scenario, with the severity `critical` and the techniques of the deception:
 
 ```sh
-curl --fail-with-body --request PATCH "<console-url>/api/v1/honeytokens/<ingest-id>" \
-  --header "Authorization: Bearer $NYKTUS_API_KEY" \
-  --header "Content-Type: application/json" \
-  --data '{"name": "dc01"}'
-
 curl --fail-with-body --request POST "<console-url>/api/v1/honeytokens" \
   --header "Authorization: Bearer $NYKTUS_API_KEY" \
   --header "Content-Type: application/json" \
   --data '{
   "type": "web_url",
-  "name": "dc02",
+  "name": "dc01",
   "severity": "critical",
-  "techniques": ["T1558.003", "T1558.004", "T1110.001", "T1110.003", "T1110.004"]
+  "techniques": ["T1558.003", "T1558.004", "T1110.001", "T1110.003", "T1110.004"],
+  "scenario_id": "<scenario-id>"
 }'
-
-curl --fail-with-body --request PUT "<console-url>/api/v1/honeytokens/<dc02-id>/scenario" \
-  --header "Authorization: Bearer $NYKTUS_API_KEY" \
-  --header "Content-Type: application/json" \
-  --data '{"scenario_id": "<scenario-id>"}'
 ```
 
-The second response holds the `trigger_url` of `dc02`. Enter the URL of a controller only in the configuration of that controller. For the rules of the assignment, see [Add decoys](/guides/scenarios#add-decoys).
+Repeat it with `dc02` and so on. Each response holds the `trigger_url` of its controller. Enter the URL of a controller only in the configuration of that controller. For the rules of a scenario, see [Add decoys](/guides/scenarios#add-decoys).
 
 ## Turn on the audit policy
 

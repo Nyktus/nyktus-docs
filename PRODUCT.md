@@ -35,7 +35,7 @@ Documentation that states limits as plainly as capabilities. It covers what the 
 
 - Sections: Getting started, Guides, Security (stealth considerations), Operate, API reference.
 - English first; the structure allows further languages, German first.
-- The API reference is generated from `api/openapi.yaml` of the main repository; the deception catalog reference from the published catalog file.
+- The API reference is generated from `api/openapi.yaml` of the main repository.
 - The site loads nothing from another origin at runtime: no CDN, no web fonts, no analytics, no embedded third-party content. Fonts are bundled by the build.
 - Terminology: "honeytoken" is the term. "Canary token" does not appear.
 - Wherever MITRE is named, the trademark notice stands in the footer; nothing suggests a partnership or endorsement.
@@ -48,7 +48,7 @@ Name **Nyktus**, domain nyktus.org, GitHub organisation `Nyktus`. The visual wor
 
 ## Evidence on Hand
 
-- The user documentation of the main repository (`docs/operations/`), the OpenAPI specification and the published catalog file.
+- The user documentation of the main repository (`docs/operations/`), and the OpenAPI specification.
 - The landing page's PRODUCT.md and DESIGN.md.
 - No customers, testimonials, logos, benchmarks or usage numbers exist. None may be invented, and the pages make no numeric claims about effectiveness. Illustrative events, logs and payloads are labelled as example data.
 

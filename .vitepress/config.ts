@@ -29,7 +29,6 @@ const guides = [
       { text: 'Report with a POST', link: '/guides/post-reports' },
       { text: 'Honeypots', link: '/guides/honeypots' },
       { text: 'Log forwarding', link: '/guides/log-forwarding' },
-      { text: 'Cloud webhooks', link: '/guides/cloud-webhooks' },
     ],
   },
   {
@@ -37,7 +36,6 @@ const guides = [
     items: [
       { text: 'Scenarios', link: '/guides/scenarios' },
       { text: 'Deception catalog', link: '/guides/catalog' },
-      { text: 'Catalog reference', link: '/guides/catalog-reference' },
     ],
   },
   {
@@ -198,7 +196,7 @@ export default defineConfig({
 
     footer: {
       message:
-        'Text under CC BY-SA 4.0. MITRE, ATT&CK and MITRE Engage are trademarks of The MITRE Corporation; Nyktus is not affiliated with or endorsed by MITRE. Typefaces: <a href="/licenses/OFL-SchibstedGrotesk.txt">Schibsted Grotesk</a> and <a href="/licenses/OFL-JetBrainsMono.txt">JetBrains Mono</a> under the SIL Open Font License. <a href="https://nyktus.org/impressum/">Impressum</a> · <a href="https://nyktus.org/datenschutz/">Datenschutzerklärung</a>',
+        'Text under CC BY-SA 4.0. MITRE and ATT&CK are trademarks of The MITRE Corporation; Nyktus is not affiliated with or endorsed by MITRE. Typefaces: <a href="/licenses/OFL-SchibstedGrotesk.txt">Schibsted Grotesk</a> and <a href="/licenses/OFL-JetBrainsMono.txt">JetBrains Mono</a> under the SIL Open Font License. <a href="https://nyktus.org/impressum/">Impressum</a> · <a href="https://nyktus.org/datenschutz/">Datenschutzerklärung</a>',
       copyright: 'Copyright © The Nyktus Authors',
     },
   },

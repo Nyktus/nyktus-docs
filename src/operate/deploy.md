@@ -15,7 +15,7 @@ The console and the worker stay internal, outside the environment Nyktus watches
 |---|---|---|
 | Needs | A host the internet can reach, with a reverse proxy | An internal host that your monitored networks can reach |
 | Sees | A honeytoken opened anywhere, including a stolen document opened on the intruder's infrastructure; reports of cloud services; sensors in other networks | Only what happens inside the networks that reach the trigger |
-| Misses | Nothing of this | Data that leaves the network and is opened outside. Cloud audit-log [webhooks](/guides/cloud-webhooks) and sensors in a cloud network work only if they have a route to the trigger. |
+| Misses | Nothing of this | Data that leaves the network and is opened outside. Reports with a [`POST`](/guides/post-reports) from cloud services and sensors in a cloud network work only if they have a route to the trigger. |
 
 DNS honeytokens need the DNS role on a host that the resolvers of the internet reach, see [DNS honeytokens](/guides/dns-honeytokens). The internal-only variant is a fit for a closed network. Everything else on this page is the same for both; only the host of the `trigger` changes.
 
