@@ -41,16 +41,17 @@ Every error uses the same envelope:
   "error": {
     "code": "invalid_request",
     "message": "scenario_id must be a UUID in lower case",
+    "field": "scenario_id",
     "request_id": "N2TWVEHSDJGMSFXJ74M6N6VXKP"
   }
 }
 ```
 
-Match on the HTTP status and on `error.code`, never on `message`: the code is stable and machine-readable, the message is for people. A server error carries a generic message and a `request_id`, which is the key to the log of the server.
+Match on the HTTP status and on `error.code`, never on `message`: the code is stable and machine-readable, the message is for people. An `invalid_request` names the input it is about in `field`: the member of the body or the parameter of the query, with a dot between nested members, such as `header.value`. An array is named as a whole. `field` is absent when no single input is at fault, such as a change that changes nothing, and for a member that the operation does not accept. A server error carries a generic message and a `request_id`, which is the key to the log of the server.
 
 | Status | Means | What to do |
 |---|---|---|
-| `400` | The request body is malformed or a field is invalid. | Correct the request. The message names the field. |
+| `400` | The request body is malformed or a field is invalid. | Correct the input that `field` names, or the request as a whole if there is none. |
 | `401` | No valid session or key. An expired, revoked or unknown key looks the same. | Check the key and its expiry. |
 | `403` | The caller lacks the permission, the route admits sessions only, or the request comes from another origin (`cross_origin`). | Give the key the scope the operation lists, or use a session. |
 | `404` | The route does not exist or is not available to the caller. | Check the path and the identifier. |
