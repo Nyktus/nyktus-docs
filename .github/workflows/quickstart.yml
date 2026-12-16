@@ -1,8 +1,9 @@
 name: Quickstart
 
 # Runs the quickstart page as a test against images built from the commit of Nyktus that
-# sync.json pins, because the pages describe that state and not the last release. A weekly
-# run catches what changes without a commit here, such as a base image.
+# sync.json pins, because the pages describe that state and not the last release. Every
+# input is pinned (base images by digest, packages by lockfile), so nothing changes without
+# a commit here or a new pin, and there is no scheduled run.
 #
 # The workflow starts for every pull request and every push to main, so that its check can be
 # required: a run that touches neither the page nor its test ends at once, green.
@@ -10,9 +11,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 4 * * 1"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,22 +28,18 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      # A schedule and a manual start always run. A pull request or a push runs only when
-      # it changes what the test reads.
+      # A pull request or a push runs only when it changes what the test reads.
       - name: Decide whether the page is affected
         id: scope
         env:
-          EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           run=true
-          if [ "$EVENT" = pull_request ] || [ "$EVENT" = push ]; then
-            # A new branch has no previous commit; then everything counts as changed.
-            if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
-              ! git diff --name-only "$BASE" HEAD | grep -Eq '^(src/getting-started/quickstart\.md|scripts/quickstart-ci\.mjs|sync\.json|version\.txt|\.github/workflows/quickstart\.yml)$'; then
-              run=false
-              echo "Nothing the quickstart test reads has changed."
-            fi
+          # A new branch has no previous commit; then everything counts as changed.
+          if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+            ! git diff --name-only "$BASE" HEAD | grep -Eq '^(src/getting-started/quickstart\.md|scripts/quickstart-ci\.mjs|sync\.json|version\.txt|\.github/workflows/quickstart\.yml)$'; then
+            run=false
+            echo "Nothing the quickstart test reads has changed."
           fi
           echo "run=$run" >> "$GITHUB_OUTPUT"
           echo "ref=$(jq -r .ref sync.json)" >> "$GITHUB_OUTPUT"
