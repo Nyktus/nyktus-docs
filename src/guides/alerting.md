@@ -87,7 +87,7 @@ Recipients are addresses of the form `local@domain` in ASCII, without display na
 
 Addresses that name a person are personal data. Prefer the address of a team or a distribution list, which also keeps alerts flowing when people leave.
 
-The worker sends mail through the SMTP server you configure with `NYKTUS_SMTP_HOST`. The console accepts an `email` channel without it, because it does not know the configuration of the worker. Its deliveries are then dead with the class `not_configured`, and the worker warns `worker: email channels without smtp server` when it starts. Send a test after you create a channel.
+The worker sends mail through the SMTP server you configure with `NYKTUS_SMTP_HOST`. The console accepts an `email` channel without it, because it does not know the configuration of the worker. Its deliveries are then dead with the class `not_configured`, and the worker warns `worker: email channels without smtp server` when it starts. The class is the same if the server needs a login but the connection has no TLS: the worker never sends the password in plain text, except to the loopback. Send a test after you create a channel.
 
 Whether the mail reaches the inbox is up to your mail server. It signs the mail (DKIM), and the domain of `NYKTUS_SMTP_FROM` must allow it to send (SPF, DMARC). Use an address of its own as the sender, so that receivers can filter on it, and make sure the mail of Nyktus is not held in a spam quarantine.
 
@@ -161,7 +161,7 @@ The worker delivers the alerts. When an incident opens, it creates a delivery fo
 - ends after 10 seconds,
 - counts as delivered if the receiver answers `2xx`. The response is read and discarded, never stored or logged.
 
-Mail goes to your SMTP server in a conversation of its own for every delivery. The worker connects with TLS as configured and verifies the certificate. The server must accept every recipient, and if it refuses one, the worker sends nothing, so that a mail never reaches only some of them. A mail counts as delivered once the server has accepted it. What happens afterwards is beyond the sight of Nyktus.
+Mail goes to your SMTP server in a conversation of its own for every delivery. The worker connects with TLS as configured and verifies the certificate; if that fails, the log names the reason in `cause`, such as `certificate` for an untrusted certificate or a wrong host name. The server must accept every recipient, and if it refuses one, the worker sends nothing, so that a mail never reaches only some of them. A mail counts as delivered once the server has accepted it. What happens afterwards is beyond the sight of Nyktus.
 
 **At least once.** A delivery reaches its receiver at least once. If the worker stops or loses the database after the receiver accepted a message but before it recorded that, it sends the message again later. A receiver that acts on alerts, such as a SOAR platform, should ignore a `delivery_id` it has seen. A mail sent again has the same `Message-ID`.
 
@@ -173,8 +173,8 @@ Mail goes to your SMTP server in a conversation of its own for every delivery. T
 | Other `5xx`, `408`, a timeout, a failed connection or TLS handshake | Tried again after 30 seconds, then after twice the previous wait, up to an hour. |
 | `429`, `503` | Tried again as above, or after the `Retry-After` wait if the receiver names a longer one, at most an hour. |
 | Any other `4xx`, a redirect, a target that resolves to a blocked address, a secret that cannot be decrypted | Dead at once, because no retry can mend it. |
-| Mail: a `4xx` reply of the SMTP server, or a server without STARTTLS | Tried again as above. |
-| Mail: a `5xx` reply, such as a refused recipient or a failed authentication, no configured SMTP server, or a server that offers no authentication although a username is configured | Dead at once. |
+| Mail: a `4xx` reply of the SMTP server, or a server without STARTTLS (log `cause: no_starttls`) | Tried again as above. |
+| Mail: a `5xx` reply, such as a refused recipient or a failed authentication, no configured SMTP server, a login over a connection without TLS (log `cause: login_without_tls`), or a server that offers no authentication although a username is configured | Dead at once. |
 
 After 10 attempts, the last about three hours after the first, a delivery is dead. A delivery whose channel was disabled or deleted before it was sent is `canceled`. The worker logs every failed attempt as `alerting: delivery failed` and a dead delivery as `alerting: delivery dead`, with the class of the failure and the status code, never the URL, the response or the password of the SMTP server.
 

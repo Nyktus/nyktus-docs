@@ -118,7 +118,7 @@ The collector speaks TLS 1.3 only, also in development, verifies the certificate
 | Variable | Default | Description |
 |---|---|---|
 | `NYKTUS_SMTP_HOST` | empty | Host name or IP address of the SMTP server, such as `smtp.example.com`. An internal relay may have a name of a single label. |
-| `NYKTUS_SMTP_TLS` | `starttls` | `starttls` connects in plain text and switches to TLS before anything else is sent, `tls` speaks TLS from the start. `none` sends in plain text and is allowed in development only, for a local mail catcher. |
+| `NYKTUS_SMTP_TLS` | `starttls` | `starttls` connects in plain text and switches to TLS before anything else is sent, `tls` speaks TLS from the start. `none` sends in plain text and is allowed in development only, for a local mail catcher; with `NYKTUS_SMTP_USERNAME` it starts only if the host is `localhost`, `127.0.0.1` or `::1`, because the password is sent only over TLS or to the loopback. |
 | `NYKTUS_SMTP_PORT` | `587` with `starttls`, `465` with `tls`, `25` with `none` | Port of the server. |
 | `NYKTUS_SMTP_USERNAME` | empty | User with which the worker authenticates, with `AUTH PLAIN` or, where the server offers only that, `AUTH LOGIN`. Leave it empty for a relay that admits the worker without authentication. |
 | `NYKTUS_SMTP_PASSWORD` | required with the username, secret | Password of the user. |
