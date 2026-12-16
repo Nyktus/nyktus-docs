@@ -1,7 +1,7 @@
 name: Sync with the main repository
 
 # After a release of Nyktus, opens a pull request that moves the pin to it, so
-# that the versions, the API reference and the catalog of the site follow the release. Merging
+# that the versions and the API reference of the site follow the release. Merging
 # the pull request starts a release of the documentation. See DEPLOYMENT.md.
 on:
   schedule:

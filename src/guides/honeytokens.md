@@ -28,7 +28,7 @@ Create a honeytoken in the web console, or with [`POST /api/v1/honeytokens`](/ap
 - **Name and notes.** Write down where and why you place it in `notes`, for example `\\fs01\finance\2026\Q3 forecast.docx, link on page 2`. Notes help whoever cleans up decoys, and whoever triages an incident from it.
 - **Redirect.** Whoever opens a `web_url` sees its target, usually from outside your network. Choose a public page that fits the placement. An internal address would reveal an internal host name. Without `redirect_url`, the trigger uses its default target.
 - **Severity.** See below.
-- **Techniques.** The MITRE ATT&CK techniques that a request suggests, for example `T1083` (File and Directory Discovery) for a link on a file share. Nyktus checks them against the ATT&CK version it ships and rejects a revoked or deprecated one.
+- **Techniques.** The MITRE ATT&CK techniques that a request suggests, for example `T1083` (File and Directory Discovery) for a link on a file share. Nyktus offers a selection of techniques and rejects any other with `400`, see [ATT&CK](/getting-started/concepts#att-ck).
 
 This request creates a `web_url` for a link in a document:
 
@@ -51,7 +51,7 @@ A `dns` honeytoken needs the zones of the DNS role. Without `NYKTUS_DNS_ZONES` s
 
 ### Severity
 
-Every event takes the severity of its honeytoken, and an incident takes the highest severity of its events. Unless you choose one, or a deception of the catalog does, a honeytoken has the default of its type:
+Every event takes the severity of its honeytoken, and an incident takes the highest severity of its events. Unless you choose one, a honeytoken has the default of its type:
 
 | Type | Default | Why |
 |---|---|---|

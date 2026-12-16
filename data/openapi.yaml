@@ -63,7 +63,9 @@ tags:
   - name: users
     description: Management of accounts by administrators, and their activation.
   - name: catalog
-    description: The deceptions of the catalog, blueprints of scenarios that ship with Nyktus.
+    description: The deceptions of the catalog, example stories with guides and files that ship with Nyktus.
+  - name: attack
+    description: The techniques of MITRE ATT&CK that honeytokens, honeypots, events and incidents name.
   - name: honeytokens
     description: Honeytokens of the team, which raise an event when their URL is requested.
   - name: honeypots
@@ -387,13 +389,24 @@ paths:
         Sends the browser to the identity provider, which sends it back to
         `GET /api/v1/oidc/callback`. A browser navigates here; it is not called
         with `fetch`. The response sets a cookie that binds the sign-in to the
-        browser. The sign-in must complete within ten minutes.
+        browser. The sign-in must complete within ten minutes. Once signed in,
+        the browser goes to `return_to`, such as the page of an incident that
+        the link of an alert named, or to `/`; a sign-in that fails goes to the
+        sign-in page.
 
         Until the console has reached the identity provider, for example after
         a start while the provider was down, the response is `503`. Without a
         configured identity provider, it is `404`.
       tags: [session]
       x-access: public
+      parameters:
+        - name: return_to
+          in: query
+          description: Path of the console to go to once signed in, such as `/incidents/{id}`, with an optional query and without a fragment, given once. Defaults to `/`.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
       responses:
         "302":
           description: The browser goes to the identity provider.
@@ -406,6 +419,8 @@ paths:
               description: The cookie `__Host-nyktus_oidc`, with `Secure`, `HttpOnly`, `SameSite=Lax` and `Path=/`, valid for ten minutes.
               schema:
                 type: string
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
         "404":
           $ref: "#/components/responses/NotFound"
         "500":
@@ -442,9 +457,10 @@ paths:
       parameters:
         - name: return_to
           in: query
-          description: Path of the console to return to, such as `/settings/api-keys`, with an optional query and without a fragment. Defaults to `/`.
+          description: Path of the console to return to, such as `/settings/api-keys`, with an optional query and without a fragment, given once. Defaults to `/`.
           schema:
             type: string
+            minLength: 1
             maxLength: 512
       responses:
         "302":
@@ -483,11 +499,13 @@ paths:
         account is created at the first sign-in; its role follows the groups of
         the user at the provider with every sign-in.
 
-        The browser always goes on to a page of the console: `/` when signed in,
-        `/sign-in#error=oidc` otherwise. A reauthentication returns to its
-        `return_to`, with `#error=reauthentication` if it failed. The reason of a failure is recorded only
-        in the log and, for an identity that the provider vouched for, in the
-        audit log. Without a configured identity provider, the response is `404`.
+        The browser always goes on to a page of the console. When signed in, it
+        goes to the `return_to` of the sign-in, or to `/`; otherwise to
+        `/sign-in#error=oidc`. A reauthentication returns to its `return_to`,
+        with `#error=reauthentication` if it failed. The reason of a failure is
+        recorded only in the log and, for an identity that the provider vouched
+        for, in the audit log. Without a configured identity provider, the
+        response is `404`.
       tags: [session]
       x-access: public
       parameters:
@@ -1431,6 +1449,39 @@ paths:
         "503":
           $ref: "#/components/responses/Unavailable"
 
+  /api/v1/attack/techniques:
+    get:
+      operationId: listAttackTechniques
+      summary: List the techniques of MITRE ATT&CK
+      description: |
+        Returns the techniques of MITRE ATT&CK Enterprise that Nyktus offers,
+        ordered by identifier, with their names and tactics, so that a client
+        can show a name beside an identifier and let a person choose by name.
+        Honeytokens, honeypots and the triage of an incident accept these
+        techniques and no other. The list ships with Nyktus, is the same in
+        every installation and is in English: MITRE publishes no translation.
+        It is complete and not paged, takes no query and holds no inventory.
+      tags: [attack]
+      x-access: catalog:read
+      security:
+        - sessionCookie: []
+        - bearerKey: []
+      responses:
+        "200":
+          description: The techniques.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttackTechniqueList"
+        "400":
+          $ref: "#/components/responses/InvalidRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalError"
+
   /api/v1/catalog/deceptions:
     get:
       operationId: listCatalogDeceptions
@@ -1444,13 +1495,6 @@ paths:
       security:
         - sessionCookie: []
         - bearerKey: []
-      parameters:
-        - name: lang
-          in: query
-          description: The language of the texts. Without it, they are English.
-          schema:
-            type: string
-            enum: [en, de]
       responses:
         "200":
           description: The deceptions of the catalog.
@@ -1458,36 +1502,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CatalogDeceptionList"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "500":
-          $ref: "#/components/responses/InternalError"
-
-  /api/v1/catalog/engage:
-    get:
-      operationId: listCatalogEngageActivities
-      summary: List the names of the Engage activities
-      description: |
-        Returns the engagement activities of MITRE Engage that deceptions and scenarios refer to by
-        identifier (`engage_activities`), ordered by identifier, so that a client can show a name beside
-        it. The list ships with Nyktus, is the same in every installation, and is in English: MITRE
-        publishes no translation. It is complete and not paged, takes no query and holds no inventory.
-      tags: [catalog]
-      x-access: catalog:read
-      security:
-        - sessionCookie: []
-        - bearerKey: []
-      responses:
-        "200":
-          description: The engagement activities.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/CatalogEngageList"
         "400":
           $ref: "#/components/responses/InvalidRequest"
         "401":
@@ -1509,23 +1523,16 @@ paths:
       operationId: getCatalogDeception
       summary: Get a deception of the catalog
       description: |
-        Returns a deception: its guide in Markdown, the honeytokens and
-        honeypots that the guide asks for (the slots) and the example files that
-        it offers. Nothing of it is rendered: the guide and the files are static
-        text of the catalog, and the slots only name what applying the deception
-        can create.
+        Returns a deception: its guide in Markdown, the ATT&CK techniques that
+        a trigger suggests and the example files that it offers. Nothing of it
+        is rendered: the guide and the files are static text of the catalog. A
+        deception is reading matter; the honeytokens and honeypots that its
+        guide names are created through their own operations.
       tags: [catalog]
       x-access: catalog:read
       security:
         - sessionCookie: []
         - bearerKey: []
-      parameters:
-        - name: lang
-          in: query
-          description: The language of the texts. Without it, they are English.
-          schema:
-            type: string
-            enum: [en, de]
       responses:
         "200":
           description: The deception.
@@ -1614,85 +1621,6 @@ paths:
           $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalError"
-
-  /api/v1/catalog/deceptions/{id}/apply:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-    post:
-      operationId: applyCatalogDeception
-      summary: Apply a deception of the catalog
-      description: |
-        Creates a scenario from a deception. Only the identifier of the
-        deception is stored with the scenario; its guide, files and slots are
-        read from the catalog when they are shown, so a later change of the
-        catalog shows in every scenario that holds the deception. The Engage
-        activities of the deception join those of the scenario.
-
-        With `create_resources`, the honeytokens and honeypots that the
-        deception asks for are created as well, named after the labels of the
-        slots in the chosen language, and join the scenario. A honeypot comes
-        without its secret, which `getHoneypotSecret` returns. Everything is
-        created in one transaction: an error leaves nothing behind. A DNS
-        honeytoken is named under the first zone of the DNS role; without
-        zones, a deception with a DNS honeytoken receives `422` with the code
-        `dns_not_configured` when its resources are to be created.
-
-        Creating the resources needs the permissions `honeytokens:write` and
-        `honeypots:write` besides `scenarios:write`, whatever the deception
-        asks for; without them, the request receives `403` before anything is
-        loaded. Further deceptions join the scenario later, see
-        `addScenarioDeception`.
-
-        The audit log records the scenario as `scenario.create` and each
-        resource as `honeytoken.create` or `honeypot.create` with the field
-        `scenario_id`.
-      tags: [catalog, scenarios]
-      x-access: scenarios:write
-      security:
-        - sessionCookie: []
-        - bearerKey: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/ApplyDeceptionRequest"
-      responses:
-        "201":
-          description: The scenario, with the honeytokens and honeypots that were created.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppliedDeception"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/ForbiddenWrite"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "413":
-          $ref: "#/components/responses/BodyTooLarge"
-        "415":
-          $ref: "#/components/responses/UnsupportedMediaType"
-        "422":
-          description: |
-            The resources are to be created, the deception has a `dns` honeytoken, and the console
-            knows no zone of the DNS role (`dns_not_configured`).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-        "503":
-          $ref: "#/components/responses/Unavailable"
 
   /api/v1/honeytokens:
     get:
@@ -2579,11 +2507,9 @@ paths:
       operationId: updateScenario
       summary: Change a scenario
       description: |
-        Changes the name, the notes or the Engage activities of a scenario.
-        Members that are left out stay unchanged; `engage_activities: []`
-        removes the activities. The deception that a scenario was created from
-        cannot be changed, and resources join and leave a scenario through
-        operations of their own.
+        Changes the name or the notes of a scenario. Members that are left out
+        stay unchanged. Resources join and leave a scenario through operations
+        of their own.
 
         The audit log records the names of the changed fields as
         `scenario.update`, not their values. A request that changes no value
@@ -2629,9 +2555,11 @@ paths:
         Deletes a scenario. The parameters `honeytokens` and `honeypots` choose
         what happens to its honeytokens and honeypots: `keep` removes them from
         the scenario, and they stand alone; `delete` deletes them with it.
-        Events and incidents remain either way. `honeypots=delete` also requires
-        the permission `honeypots:write`, because only that permission puts a
-        honeypot into a scenario; without it, the request receives `403`.
+        Events and incidents remain either way. `honeytokens=delete` also
+        requires the permission `honeytokens:write`, and `honeypots=delete` the
+        permission `honeypots:write`, because only these permissions put a
+        honeytoken or a honeypot into a scenario; without it, the request
+        receives `403` before the scenario is looked up.
 
         The audit log records the deletion as `scenario.delete`, and each
         honeytoken and honeypot as `honeytoken.update` or `honeypot.update` with
@@ -2670,137 +2598,6 @@ paths:
           $ref: "#/components/responses/ForbiddenWrite"
         "404":
           $ref: "#/components/responses/NotFound"
-        "500":
-          $ref: "#/components/responses/InternalError"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-
-  /api/v1/scenarios/{id}/deceptions:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-    post:
-      operationId: addScenarioDeception
-      summary: Add a deception to a scenario
-      description: |
-        Adds a deception of the catalog to a scenario that exists, as
-        `applyCatalogDeception` does for a scenario of its own: the deception
-        joins, its Engage activities join those of the scenario (up to 20), and
-        with `create_resources` its honeytokens and honeypots are created in the
-        scenario. Everything happens in one transaction: an error leaves nothing
-        behind.
-
-        A deception joins a scenario at most once (`409`,
-        `deception_already_added`). Creating the resources needs the
-        permissions `honeytokens:write` and `honeypots:write` besides
-        `scenarios:write`; without them, the request receives `403` before
-        anything is loaded.
-
-        The audit log records each resource as `honeytoken.create` or
-        `honeypot.create` with the field `scenario_id`, and the scenario as
-        `scenario.update` with the changed fields `deceptions`, and
-        `engage_activities` if they changed.
-      tags: [scenarios]
-      x-access: scenarios:write
-      security:
-        - sessionCookie: []
-        - bearerKey: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/AddDeceptionRequest"
-      responses:
-        "201":
-          description: The scenario after the change, with the honeytokens and honeypots that were created.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AppliedDeception"
-        "400":
-          $ref: "#/components/responses/InvalidRequest"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/ForbiddenWrite"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          description: The deception is part of the scenario already (`deception_already_added`).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "413":
-          $ref: "#/components/responses/BodyTooLarge"
-        "415":
-          $ref: "#/components/responses/UnsupportedMediaType"
-        "422":
-          description: |
-            The resources are to be created, the deception has a `dns` honeytoken, and the console
-            knows no zone of the DNS role (`dns_not_configured`).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "500":
-          $ref: "#/components/responses/InternalError"
-        "503":
-          $ref: "#/components/responses/Unavailable"
-
-  /api/v1/scenarios/{id}/deceptions/{deception_id}:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: deception_id
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-    delete:
-      operationId: removeScenarioDeception
-      summary: Remove a deception from a scenario
-      description: |
-        Ends the assignment of a deception to a scenario and nothing else. The
-        honeytokens and honeypots that were created for it stay in the scenario,
-        and so do its Engage activities, so that a slip costs neither the
-        resources nor the scenario. A deception that the catalog does not know
-        any more can be removed as well.
-
-        The audit log records the change as `scenario.update` with the changed
-        field `deceptions`.
-      tags: [scenarios]
-      x-access: scenarios:write
-      security:
-        - sessionCookie: []
-        - bearerKey: []
-      responses:
-        "200":
-          description: The scenario after the change.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Scenario"
-        "401":
-          $ref: "#/components/responses/Unauthenticated"
-        "403":
-          $ref: "#/components/responses/ForbiddenWrite"
-        "404":
-          description: There is no such scenario, or the deception is not part of it.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "500":
           $ref: "#/components/responses/InternalError"
         "503":
@@ -4265,24 +4062,36 @@ components:
           items:
             $ref: "#/components/schemas/AlertDelivery"
 
-    CatalogEngageList:
+    AttackTechniqueList:
       type: object
       additionalProperties: false
-      required: [activities]
+      required: [version, techniques]
       properties:
-        activities:
+        version:
+          type: string
+          pattern: "^[0-9]+\\.[0-9]+$"
+          description: The version of ATT&CK Enterprise that the list comes from, such as `20.0`.
+        techniques:
           type: array
           items:
             type: object
             additionalProperties: false
-            required: [id, name]
+            required: [id, name, tactics]
             properties:
               id:
                 type: string
-                pattern: "^EAC[0-9]{4}$"
+                pattern: "^T[0-9]{4}(\\.[0-9]{3})?$"
               name:
                 type: string
-                description: The name as MITRE Engage shows it, such as "Lures".
+                description: |
+                  The name as ATT&CK shows it. A sub-technique is named after its parent, such as
+                  "Brute Force: Password Guessing".
+              tactics:
+                type: array
+                minItems: 1
+                description: The tactics of the technique, in the order of the matrix, such as "Credential Access".
+                items:
+                  type: string
     CatalogDeceptionList:
       type: object
       additionalProperties: false
@@ -4295,14 +4104,11 @@ components:
     CatalogDeceptionSummary:
       type: object
       additionalProperties: false
-      required: [id, category, title, summary, techniques, engage_activities]
+      required: [id, title, summary, techniques]
       properties:
         id:
           type: string
           pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-        category:
-          type: string
-          enum: [identity, network, data, endpoint, application, cloud]
         title:
           type: string
         summary:
@@ -4313,27 +4119,14 @@ components:
           items:
             type: string
             pattern: "^T[0-9]{4}(\\.[0-9]{3})?$"
-        engage_activities:
-          type: array
-          description: |
-            Identifiers of the MITRE Engage activities that the story of the deception carries out,
-            such as lures (`EAC0005`), pocket litter (`EAC0011`) for example files without a honeytoken
-            and artifact diversity (`EAC0022`) for files of more than one format. A scenario that holds
-            the deception carries them out as well.
-          items:
-            type: string
-            pattern: "^EAC[0-9]{4}$"
     CatalogDeception:
       type: object
       additionalProperties: false
-      required: [id, category, title, summary, techniques, engage_activities, guide, honeytokens, honeypots, files]
+      required: [id, title, summary, techniques, guide, files]
       properties:
         id:
           type: string
           pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-        category:
-          type: string
-          enum: [identity, network, data, endpoint, application, cloud]
         title:
           type: string
         summary:
@@ -4344,61 +4137,13 @@ components:
           items:
             type: string
             pattern: "^T[0-9]{4}(\\.[0-9]{3})?$"
-        engage_activities:
-          type: array
-          description: |
-            Identifiers of the MITRE Engage activities that the story of the deception carries out,
-            such as lures (`EAC0005`), pocket litter (`EAC0011`) for example files without a honeytoken
-            and artifact diversity (`EAC0022`) for files of more than one format. A scenario that holds
-            the deception carries them out as well.
-          items:
-            type: string
-            pattern: "^EAC[0-9]{4}$"
         guide:
           type: string
           description: |
             The instruction for the administrator in Markdown: the story, what to create and where to
-            place it. Static text of the catalog in the chosen language. Where it shows a file or a
+            place it. Static text of the catalog. Where it shows a file or a
             command, the host name or URL of a honeytoken stands as a placeholder such as
             `Honeytoken-Domain`.
-        honeytokens:
-          type: array
-          description: |
-            The honeytokens that the guide asks for. `label` names a honeytoken when applying the deception
-            creates it; the other members are what it receives.
-          items:
-            type: object
-            additionalProperties: false
-            required: [label, type, techniques, severity]
-            properties:
-              label:
-                type: string
-              type:
-                type: string
-                enum: [web_url, web_image, dns]
-              techniques:
-                type: array
-                description: Identifiers of the MITRE ATT&CK techniques that the honeytoken receives.
-                items:
-                  type: string
-                  pattern: "^T[0-9]{4}(\\.[0-9]{3})?$"
-              severity:
-                type: string
-                enum: [low, medium, high, critical]
-                description: The severity that the honeytoken receives.
-        honeypots:
-          type: array
-          description: The honeypots that the guide asks for. `label` names a honeypot when it is created.
-          items:
-            type: object
-            additionalProperties: false
-            required: [label, service]
-            properties:
-              label:
-                type: string
-              service:
-                type: string
-                enum: [ssh, telnet, postgres, ldap, mcp, smtp, tcp]
         files:
           type: array
           description: |
@@ -4754,7 +4499,7 @@ components:
           maxItems: 20
           uniqueItems: true
           default: []
-          description: Identifiers of techniques of the ATT&CK version that the server bundles, such as `T1021.004`.
+          description: Identifiers of techniques that `listAttackTechniques` lists, such as `T1021.004`.
           items:
             type: string
             pattern: "^T[0-9]{4}(\\.[0-9]{3})?$"
@@ -4797,7 +4542,7 @@ components:
     Scenario:
       type: object
       additionalProperties: false
-      required: [id, name, notes, engage_activities, deceptions, created_at, updated_at]
+      required: [id, name, notes, created_at, updated_at]
       properties:
         id:
           type: string
@@ -4807,98 +4552,12 @@ components:
         notes:
           type: string
           description: The story of the scenario and where its decoys are placed. Empty if there are none.
-        engage_activities:
-          type: array
-          description: |
-            Identifiers of the engagement activities of MITRE Engage that the scenario carries out.
-            Applying a deception or adding one adds those of its story; a change replaces them.
-          items:
-            type: string
-            pattern: "^EAC[0-9]{4}$"
-        deceptions:
-          type: array
-          description: |
-            The deceptions of the catalog that joined the scenario, in the order they joined. Empty for a
-            scenario put together by hand. Only the identifier is kept: the guide, files and slots are read
-            from the catalog (`getCatalogDeception`), which may not know a deception any more.
-          items:
-            type: object
-            additionalProperties: false
-            required: [deception_id, created_at]
-            properties:
-              deception_id:
-                type: string
-                pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-              created_at:
-                type: string
-                format: date-time
         created_at:
           type: string
           format: date-time
         updated_at:
           type: string
           format: date-time
-    ApplyDeceptionRequest:
-      type: object
-      additionalProperties: false
-      required: [name]
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: The name of the scenario. Printable characters without leading or trailing spaces.
-        notes:
-          type: string
-          maxLength: 2000
-          default: ""
-          description: The notes of the scenario. Line breaks and tabs are allowed.
-        language:
-          type: string
-          enum: [en, de]
-          description: The language of the names of the resources that are created. Without it, English.
-        create_resources:
-          type: boolean
-          default: false
-          description: |
-            Creates the honeytokens and honeypots that the deception asks for, in the scenario. Needs the
-            permissions `honeytokens:write` and `honeypots:write` besides `scenarios:write`.
-    AddDeceptionRequest:
-      type: object
-      additionalProperties: false
-      required: [deception_id]
-      properties:
-        deception_id:
-          type: string
-          pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
-          description: The deception of the catalog to add.
-        language:
-          type: string
-          enum: [en, de]
-          description: The language of the names of the resources that are created. Without it, English.
-        create_resources:
-          type: boolean
-          default: false
-          description: As for `ApplyDeceptionRequest`.
-    AppliedDeception:
-      type: object
-      additionalProperties: false
-      required: [scenario, honeytokens, honeypots]
-      properties:
-        scenario:
-          $ref: "#/components/schemas/Scenario"
-        honeytokens:
-          type: array
-          description: The honeytokens that were created; none unless `create_resources` was set.
-          items:
-            $ref: "#/components/schemas/Honeytoken"
-        honeypots:
-          type: array
-          description: |
-            The honeypots that were created; none unless `create_resources` was set. A honeypot comes
-            without its secret, which `getHoneypotSecret` returns.
-          items:
-            $ref: "#/components/schemas/Honeypot"
     ScenarioPage:
       type: object
       additionalProperties: false
@@ -4927,15 +4586,6 @@ components:
           maxLength: 2000
           default: ""
           description: The story of the scenario and where its decoys are placed. Line breaks and tabs are allowed.
-        engage_activities:
-          type: array
-          maxItems: 20
-          uniqueItems: true
-          default: []
-          description: Identifiers of engagement activities of the Engage version that the server bundles, such as `EAC0005`.
-          items:
-            type: string
-            pattern: "^EAC[0-9]{4}$"
 
     UpdateScenarioRequest:
       type: object
@@ -4949,13 +4599,6 @@ components:
         notes:
           type: string
           maxLength: 2000
-        engage_activities:
-          type: array
-          maxItems: 20
-          uniqueItems: true
-          items:
-            type: string
-            pattern: "^EAC[0-9]{4}$"
 
     CreateHoneytokenRequest:
       type: object
@@ -4990,7 +4633,7 @@ components:
           maxItems: 20
           uniqueItems: true
           default: []
-          description: Identifiers of techniques of the ATT&CK version that the server bundles, such as `T1078` or `T1003.001`.
+          description: Identifiers of techniques that `listAttackTechniques` lists, such as `T1078` or `T1110.001`.
           items:
             type: string
             pattern: "^T[0-9]{4}(\\.[0-9]{3})?$"
@@ -5155,7 +4798,7 @@ components:
           maxItems: 20
           uniqueItems: true
           description: |
-            Identifiers of techniques of the ATT&CK version that the server bundles. An empty list states
+            Identifiers of techniques that `listAttackTechniques` lists. An empty list states
             that the incident suggests no technique; null removes the override.
           items:
             type: string
@@ -5320,7 +4963,7 @@ components:
     EventAttempt:
       type: object
       additionalProperties: false
-      required: [username, password, password_length, key_fingerprint]
+      required: [username, password, key_fingerprint]
       properties:
         username:
           type: string
@@ -5330,14 +4973,9 @@ components:
           maxLength: 256
           description: |
             The password that was sent, with characters that are not printable replaced and cut to 256 bytes, or
-            null if none was or if the sensor is too old to send it. The empty text is an empty password. It was typed by the attacker, so it
+            null if none was. The empty text is an empty password. It was typed by the attacker, so it
             is untrusted, and it can be the real password of someone who mistyped an address: it may hold personal
             data, and never reaches an alert, a log or a metric.
-        password_length:
-          type: [integer, "null"]
-          minimum: 0
-          maximum: 65535
-          description: The length of the password that a sensor of an older version sent in place of the password, or null.
         key_fingerprint:
           type: [string, "null"]
           pattern: "^SHA256:[A-Za-z0-9+/]{43}$"
@@ -5417,6 +5055,20 @@ components:
             message:
               type: string
               description: Human-readable description without internal details.
+            field:
+              type: string
+              description: |
+                The input that an `invalid_request` is about: the member of the
+                body or the parameter of the query, which share one set of names,
+                with a dot between the names of nested members, such as
+                `header.value`. An array is named as a whole, never by an element,
+                and a parameter of the path never, because a path that names
+                nothing is answered with `404`. Absent when no single input is at
+                fault, such as a change that changes nothing, and for a member or a
+                parameter that the request does not accept, whose name the client
+                chose. The names and this form are stable within a major version;
+                `message` is not and may change.
+              examples: [redirect_url]
             request_id:
               type: string
               description: Correlates the response with the server log.

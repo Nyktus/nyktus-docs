@@ -28,4 +28,4 @@ Please do not report vulnerabilities through public issues. See [SECURITY.md](SE
 
 The text is licensed under [CC BY-SA 4.0](LICENSES/CC-BY-SA-4.0.txt), the code that builds the site under the [GNU Affero General Public License v3.0 or later](LICENSES/AGPL-3.0-or-later.txt). [LICENSE](LICENSE) says which applies where.
 
-MITRE, ATT&CK and MITRE Engage are trademarks of The MITRE Corporation. Nyktus is not affiliated with or endorsed by MITRE.
+MITRE and ATT&CK are trademarks of The MITRE Corporation. Nyktus is not affiliated with or endorsed by MITRE.

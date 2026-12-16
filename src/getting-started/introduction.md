@@ -25,7 +25,7 @@ So the alerts are few, and each one deserves attention. That suits a team withou
 | Honeypot | A network service that a sensor emulates inside your network: SSH, Telnet, PostgreSQL, LDAP or MCP. | Someone connects to it. The sensor reports the session when it ends. |
 | Scenario | Honeytokens and honeypots that tell one story, such as a stolen finance backup. | One of its parts fires. |
 
-You do not have to invent these. The deception catalog holds ready-made guides: applying one creates a scenario, and if you ask for it the honeytokens and honeypots that the guide needs, and its example files show what to place. Every guide is mapped to MITRE ATT&CK techniques, and its guide follows the MITRE Engage approach to planning deception.
+You do not have to invent these. The deception catalog holds examples of stories: each has a guide that says which honeytokens and honeypots to create and where to place them, example files to adapt, and the MITRE ATT&CK techniques that a trigger suggests.
 
 ## What happens when a decoy fires
 

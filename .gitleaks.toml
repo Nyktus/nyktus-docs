@@ -7,9 +7,10 @@ title = "Nyktus documentation"
 useDefault = true
 
 # The example files of the deception catalog hold fixed names and passwords on purpose. They are
-# decoys in a public repository, not secrets, and the copy of the catalog holds their content.
+# decoys in a public repository, not secrets. The site no longer copies the catalog, but earlier
+# commits hold the copy, and the scan reads the whole history.
 [[allowlists]]
-description = "copy of the published deception catalog"
+description = "copy of the published deception catalog in earlier commits"
 paths = [
   '''^data/deception-catalog\.json$''',
 ]

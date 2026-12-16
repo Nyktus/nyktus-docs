@@ -18,7 +18,7 @@ A permission has the form `resource:action`. `read` reads, and `write` creates, 
 | Scenarios | read, write | read, write | read | `scenarios:read`, `scenarios:write` |
 | Incidents | read, write | read, write | read | `incidents:read`, `incidents:write` |
 | Events | read | read | read | `events:read` |
-| Deception catalog | read | read | read | `catalog:read` |
+| Deception catalog and ATT&CK techniques | read | read | read | `catalog:read` |
 | Audit log | read | | | `audit:read` |
 | Metrics | read | | | `metrics:read` |
 | Alert channels and their deliveries | read, write | | | never |
@@ -28,7 +28,7 @@ A permission has the form `resource:action`. `read` reads, and `write` creates, 
 Notes on the table:
 
 - **`write` on incidents** is triage: acknowledge, close, add notes, override the severity and the techniques. A `viewer` cannot triage.
-- **Applying a deception,** **adding one to a scenario** and **removing one** need `scenarios:write`. With `create_resources` they also need `honeytokens:write` and `honeypots:write`, whatever the deception asks for. **Creating a honeytoken or a honeypot in a scenario** and **putting one into a scenario** need `honeytokens:write` or `honeypots:write` instead, because the decoy changes and the scenario does not. Deleting a scenario together with its honeypots needs `scenarios:write` and `honeypots:write`.
+- **Creating a honeytoken or a honeypot in a scenario** and **putting one into a scenario** need `honeytokens:write` or `honeypots:write`, not `scenarios:write`, because the decoy changes and the scenario does not. Deleting a scenario together with its honeytokens needs `scenarios:write` and `honeytokens:write`, together with its honeypots `scenarios:write` and `honeypots:write`.
 - **Reading the secret of a honeypot** needs `honeypots:write`, not `honeypots:read`, because whoever holds the secret can report sessions in the name of the sensor. A `viewer` cannot read it. Every read is audited.
 - **Keys never manage** alert channels, accounts or API keys, not even to read them. A leaked key with one of these could redirect the alerts, take over accounts or issue itself a successor.
 - **Reading deliveries of an alert** (`GET /api/v1/incidents/<id>/deliveries`) needs `incidents:read`. Managing channels and retrying a delivery need a session of an administrator.

@@ -23,7 +23,7 @@ features:
     link: /guides/honeypots
     linkText: Set up a honeypot
   - title: Deception catalog
-    details: "Ready-made stories with a guide and example files, mapped to MITRE ATT&CK and MITRE Engage."
+    details: "Example stories with a guide and example files, mapped to MITRE ATT&CK."
     link: /guides/catalog
     linkText: Browse the catalog
   - title: Incidents and alerts

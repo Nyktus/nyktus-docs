@@ -4,7 +4,7 @@ Instructions for coding agents working in this repository. Human contributors st
 
 ## Project
 
-The documentation site of [Nyktus](https://github.com/Nyktus/nyktus) at docs.nyktus.org. Nyktus is a self-hosted deception platform: honeytokens, honeypots and artifacts, grouped into scenarios, built from a deception catalog mapped to MITRE ATT&CK and MITRE Engage. It is a security product, and the documentation is part of it: a wrong or careless sentence leads to an insecure installation.
+The documentation site of [Nyktus](https://github.com/Nyktus/nyktus) at docs.nyktus.org. Nyktus is a self-hosted deception platform: honeytokens and honeypots, grouped into scenarios, with a catalog of example deceptions mapped to MITRE ATT&CK. It is a security product, and the documentation is part of it: a wrong or careless sentence leads to an insecure installation.
 
 The documentation is English only. The structure allows more languages, see the comment in `.vitepress/config.ts`.
 
@@ -39,7 +39,6 @@ Directories are created when their first file lands. Do not add placeholder file
 Nyktus is the source of truth for its behavior. Read the code, the OpenAPI specification and the guidelines in `docs/development/` of the main repository before you write a statement about it, and run what you document. Do not copy a statement from older documentation without checking it against the code. A statement you cannot verify does not go into a page; write it down as an open question in the pull request instead.
 
 - `api/openapi.yaml` is the only source for the endpoints of the API. Pages link to the reference and do not repeat it.
-- The deception catalog reference is generated from the published catalog file. Do not write it by hand.
 - The copies in `data/` come from the main repository at the commit that `sync.json` pins. Update them with `npm run sync -- <checkout>`, optionally with `--ref <revision>` to move the pin; the commit must be on `origin/main` of the checkout. Do not edit a copy: the build fails when it differs from its recorded hash. An error in the specification is fixed in the main repository.
 - A page names the current release with `%%NYKTUS_VERSION%%`, also in code blocks; the server and the sensor have the same version. The build replaces them with the versions in `data/releases.json`, the copy of the release manifest of the main repository.
 - A description in the API reference is the text of the specification. To improve it, change the specification there, not the generator here.
@@ -67,7 +66,7 @@ Published URLs are permanent. When a page moves or is renamed, add a redirect fr
 - Examples use reserved names: `example.com`, `example.net`, `example.org` and documentation addresses (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`). Never a real host, address, key or token, and never a string that looks like a live secret. Use an obvious fake, such as `nyk_example_...`, so that secret scanners stay quiet.
 - Do not advise a setting that weakens one of the invariants of Nyktus: trigger endpoints that answer differently by outcome, secrets that are logged or shown twice, requests to user-supplied URLs that skip the guarded client, a console reachable from the monitored network. If a page needs such an exception, say what it costs.
 - A page about concealment (what an attacker can see) states what is observable and what raises the effort. It promises no invisibility.
-- MITRE data: name MITRE ATT&CK and MITRE Engage with the trademark notice that `NOTICE` keeps. Do not imply a partnership.
+- MITRE data: name MITRE ATT&CK with the trademark notice that `NOTICE` keeps. Do not imply a partnership.
 
 ## Working rules
 
