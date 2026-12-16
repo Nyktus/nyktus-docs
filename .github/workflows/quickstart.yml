@@ -1,0 +1,52 @@
+name: Quickstart
+
+# Runs the quickstart page as a test, against the published images of the version in
+# version.txt: every command of the page and every answer it shows. A weekly run catches
+# what changes without a commit here, such as a base image or the registry.
+on:
+  pull_request:
+    paths:
+      - src/getting-started/quickstart.md
+      - scripts/quickstart-ci.mjs
+      - version.txt
+      - .github/workflows/quickstart.yml
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quickstart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      # The page connects to the honeypot with nc. The runner image has the OpenBSD
+      # netcat; this makes sure of it, so that the test does not depend on the image.
+      - name: Make sure nc is there
+        run: command -v nc >/dev/null || { sudo apt-get update && sudo apt-get install --yes netcat-openbsd; }
+      # The script clones the tag as the page says and runs every block. It needs no
+      # package and no secret: the images and the tag are public.
+      - name: Run the page
+        run: >-
+          node scripts/quickstart-ci.mjs src/getting-started/quickstart.md
+          --version "$(cat version.txt)" --workdir "$RUNNER_TEMP/quickstart"
+      - name: Logs of the installation
+        if: failure()
+        run: docker compose --project-directory "$RUNNER_TEMP/quickstart/nyktus/deploy/compose" logs --no-color --tail 80 || true
+      - name: Clean up
+        if: always()
+        run: |
+          docker rm --force nyktus-quickstart-sensor || true
+          docker compose --project-directory "$RUNNER_TEMP/quickstart/nyktus/deploy/compose" down --volumes || true
