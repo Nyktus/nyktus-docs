@@ -82,11 +82,11 @@ done
 docker compose up --detach
 ```
 
-Compose pulls the images, starts PostgreSQL, applies the migrations and starts the console, the worker, the trigger and the two proxies. Check that the console answers. `curl` needs to trust the certificate, and the setting holds for the rest of this terminal:
+Compose pulls the images, starts PostgreSQL, applies the migrations and starts the console, the worker, the trigger and the two proxies. The console needs a few seconds to start, so the command retries until it answers. `curl` needs to trust the certificate, and the setting holds for the rest of this terminal:
 
 ```sh
 export CURL_CA_BUNDLE="$PWD/certs/console/fullchain.pem"
-curl https://console.localhost/livez
+curl --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors https://console.localhost/livez
 ```
 
 <!-- ci:
