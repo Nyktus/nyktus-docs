@@ -11,7 +11,7 @@ Every variable that holds a secret can instead be read from a file: set the same
 
 Settings of a server role are only read when the role runs. A process started with `--roles=console` does not need the settings of other roles. `nyktus serve` requires `--roles`, a comma-separated list of `console`, `trigger`, `dns`, `worker` and `collector`: some roles listen on the internet, so a process never starts a role that nobody asked for. A process that runs several roles needs the settings of each.
 
-The [reference installation of Compose](/operate/deploy#run-with-compose) passes on from `.env` only the settings it names: `NYKTUS_OIDC_*`, `NYKTUS_LOCAL_LOGIN` and `NYKTUS_SESSION_*` to the console and `NYKTUS_ALERTING_ALLOWED_NETWORKS` to the console and the worker. For any other variable, add it to the `environment` of the service that reads it.
+The [reference installation of Compose](/operate/deploy#run-with-compose) passes on from `.env` only the settings it names: `NYKTUS_OIDC_*`, `NYKTUS_LOCAL_LOGIN` and `NYKTUS_SESSION_*` to the console and `NYKTUS_ALERTING_ALLOWED_NETWORKS` and `SSL_CERT_FILE` (see [Allowed targets](/guides/alerting#allowed-targets)) to the console and the worker. For any other variable, add it to the `environment` of the service that reads it.
 
 ## All commands
 

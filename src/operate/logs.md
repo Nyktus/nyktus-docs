@@ -7,6 +7,8 @@ description: What each role writes to its log, field by field, and which records
 
 Nyktus writes its log as JSON, one record per line, to standard error. `NYKTUS_LOG_LEVEL` sets the minimum level (see [Configuration](/operate/configuration)). Standard output is reserved for messages to the operator, such as the [setup URL](/operate/first-start), which never appear in the log.
 
+The `trigger` and the `dns` role log one record at level `info` for every request or query. Where they stand on the internet, a flood of requests quickly fills the log files, which the reference installation of Compose rotates after five files of 10 MB per container, and pushes out what you want to read later. Set `NYKTUS_LOG_LEVEL=warn` for these two roles; the records of requests then stop, while the events are still recorded. The variable applies to a process, so each role has its own. The reference installation passes the setting of `.env` to every service alike, so `warn` there also silences the `info` records of the console and the worker. To lower it for the two only, add `NYKTUS_LOG_LEVEL: warn` to the `environment` of `trigger` and `dns` in `compose.yaml`.
+
 ## Access log
 
 The console writes one record with the message `http: request` per request:
@@ -124,7 +126,7 @@ The [worker](/guides/incidents) logs what became of the events it processed, of 
 | `incident: event assigned` | debug | An event was added to an open incident. Same fields as above. |
 | `incident: event not processed` | error | An event could not be assigned to an incident. It stays and is tried again at `retry_at`; `attempts` counts the failed attempts, `error` names the cause. The event is not lost, but it raises no alert until it is processed. |
 | `worker: periodic task completed` | info | A [periodic task](/operate/database#periodic-tasks) `task` ran to its end and removed `rows` rows. A run that removed nothing is logged at debug. |
-| `worker: job failed` | error | The worker could not reach the database or complete a transaction. `error` names the cause. Unless `claimed` is `true`, the worker waits before it tries again, longer after every failure in a row, up to 30 seconds, or 5 minutes when it looks for periodic tasks. A delivery that could not be claimed is postponed by its backoff, without counting an attempt, so that the deliveries behind it go out. A periodic task that failed starts again within a minute. |
+| `worker: job failed` | warn or error | The worker could not reach the database or complete a transaction. `error` names the cause. With `claimed` `false` the level is `warn`: the worker could not even look for work, as when the database is away for a moment, and tries again. With `claimed` `true`, a job that it had taken failed, and the level is `error`. Unless `claimed` is `true`, the worker waits before it tries again, longer after every failure in a row, up to 30 seconds, or 5 minutes when it looks for periodic tasks. A delivery that could not be claimed is postponed by its backoff, without counting an attempt, so that the deliveries behind it go out. A periodic task that failed starts again within a minute. |
 
 ## Sensor
 

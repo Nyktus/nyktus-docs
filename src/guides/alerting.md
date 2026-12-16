@@ -38,6 +38,8 @@ Every URL must use `https` and point to a host that resolves to public addresses
 
 To deliver to a receiver in one of your internal networks, such as a self-hosted SOAR platform, allow its network with `NYKTUS_ALERTING_ALLOWED_NETWORKS`, a comma-separated list in CIDR notation. Set the same list for the console and the worker: the console checks a target when you save the channel, the worker when it delivers. With the reference installation of Compose, set it in `.env`, which passes it to both. This never opens loopback, link-local or metadata addresses. Names under `.local` and `.internal` and single labels are accepted then.
 
+A receiver whose certificate comes from your own certificate authority needs that authority in the console and the worker, or its deliveries fail at the certificate. Both read `SSL_CERT_FILE`, the path of a PEM file with the roots to trust (a variable of Go, without the prefix `NYKTUS_`); empty, they trust the roots of the system. With the reference installation of Compose, set `SSL_CERT_FILE` in `.env` to a path inside the containers and mount the file there for `console` and `worker` yourself, for example `./ca.pem:/etc/nyktus/ca.pem:ro` under `volumes` of each; Compose mounts nothing on its own.
+
 Any port is allowed, because self-hosted receivers often listen on their own, such as `8088` for the HTTP Event Collector of Splunk. An administrator could thereby make Nyktus connect to an arbitrary port of a public host. This is accepted: the request carries only the alert, Nyktus follows no redirect and never shows the response.
 
 ## Create a channel
