@@ -1,15 +1,15 @@
 name: Quickstart
 
-# Runs the quickstart page as a test, against the published images of the version in
-# version.txt: every command of the page and every answer it shows. A weekly run catches
-# what changes without a commit here, such as a base image or the registry.
+# Runs the quickstart page as a test against images built from the commit of Nyktus that
+# sync.json pins, because the pages describe that state and not the last release. A weekly
+# run catches what changes without a commit here, such as a base image.
+#
+# The workflow starts for every pull request and every push to main, so that its check can be
+# required: a run that touches neither the page nor its test ends at once, green.
 on:
   pull_request:
-    paths:
-      - src/getting-started/quickstart.md
-      - scripts/quickstart-ci.mjs
-      - version.txt
-      - .github/workflows/quickstart.yml
+  push:
+    branches: [main]
   schedule:
     - cron: "17 4 * * 1"
   workflow_dispatch:
@@ -24,29 +24,83 @@ concurrency:
 jobs:
   quickstart:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          persist-credentials: false
+      # A schedule and a manual start always run. A pull request or a push runs only when
+      # it changes what the test reads.
+      - name: Decide whether the page is affected
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          run=true
+          if [ "$EVENT" = pull_request ] || [ "$EVENT" = push ]; then
+            # A new branch has no previous commit; then everything counts as changed.
+            if git cat-file -e "$BASE^{commit}" 2>/dev/null &&
+              ! git diff --name-only "$BASE" HEAD | grep -Eq '^(src/getting-started/quickstart\.md|scripts/quickstart-ci\.mjs|sync\.json|version\.txt|\.github/workflows/quickstart\.yml)$'; then
+              run=false
+              echo "Nothing the quickstart test reads has changed."
+            fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "ref=$(jq -r .ref sync.json)" >> "$GITHUB_OUTPUT"
+      # Public repository, read only, no token.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.scope.outputs.run == 'true'
+        with:
+          repository: Nyktus/nyktus
+          ref: ${{ steps.scope.outputs.ref }}
+          path: nyktus
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.scope.outputs.run == 'true'
         with:
-          node-version-file: .node-version
+          node-version-file: nyktus/web/.node-version
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.scope.outputs.run == 'true'
+        with:
+          go-version-file: nyktus/go.mod
       # The page connects to the honeypot with nc. The runner image has the OpenBSD
       # netcat; this makes sure of it, so that the test does not depend on the image.
       - name: Make sure nc is there
+        if: steps.scope.outputs.run == 'true'
         run: command -v nc >/dev/null || { sudo apt-get update && sudo apt-get install --yes netcat-openbsd; }
-      # The script clones the tag as the page says and runs every block. It needs no
-      # package and no secret: the images and the tag are public.
+      # The same steps as the workflow quickstart.yml of Nyktus, which builds the images of a
+      # commit as the release does, for one platform and without a push. They cannot be shared
+      # without an action of their own, and the pinned commit may not have one yet.
+      - name: Build the images
+        if: steps.scope.outputs.run == 'true'
+        working-directory: nyktus
+        run: |
+          make web-build
+          ctx="$RUNNER_TEMP/ctx"
+          mkdir -p "$ctx/linux/amd64" "$ctx/sensor/linux/amd64" "$ctx/sensor/sensor"
+          CGO_ENABLED=0 go build -trimpath -ldflags=-buildid= -o "$ctx/linux/amd64/nyktus" ./cmd/nyktus
+          (cd sensor && CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-buildid= -X nyktus.org/nyktus/sensor/internal/version.linked=0.0.0-ci" \
+            -o "$ctx/sensor/linux/amd64/nyktus-sensor" ./cmd/nyktus-sensor)
+          cp LICENSE NOTICE THIRD-PARTY-NOTICES.md deploy/release/Dockerfile "$ctx/"
+          cp LICENSE NOTICE "$ctx/sensor/"
+          cp sensor/THIRD-PARTY-NOTICES.md "$ctx/sensor/sensor/"
+          cp deploy/release/Dockerfile.sensor "$ctx/sensor/Dockerfile"
+          docker build --platform linux/amd64 -t ghcr.io/nyktus/nyktus:0.0.0-ci "$ctx"
+          docker build --platform linux/amd64 -t ghcr.io/nyktus/nyktus-sensor:0.0.0-ci "$ctx/sensor"
+      # The block that clones the tag is replaced by a copy of deploy/ of the pinned commit.
       - name: Run the page
+        if: steps.scope.outputs.run == 'true'
         run: >-
           node scripts/quickstart-ci.mjs src/getting-started/quickstart.md
-          --version "$(cat version.txt)" --workdir "$RUNNER_TEMP/quickstart"
+          --version 0.0.0-ci --workdir "$RUNNER_TEMP/quickstart" --compose-src nyktus/deploy
       - name: Logs of the installation
-        if: failure()
+        if: failure() && steps.scope.outputs.run == 'true'
         run: docker compose --project-directory "$RUNNER_TEMP/quickstart/nyktus/deploy/compose" logs --no-color --tail 80 || true
       - name: Clean up
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         run: |
           docker rm --force nyktus-quickstart-sensor || true
           docker compose --project-directory "$RUNNER_TEMP/quickstart/nyktus/deploy/compose" down --volumes || true
