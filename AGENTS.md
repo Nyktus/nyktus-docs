@@ -75,6 +75,7 @@ Published URLs are permanent. When a page moves or is renamed, add a redirect fr
 - Every new source file of code starts with the SPDX header that `.vitepress/config.ts` shows. Pages do not carry one.
 - Comments in code explain *why*, in English. No history, no ticket identifiers, no commented-out code.
 - Commits follow Conventional Commits and carry a DCO sign-off (`git commit -s`).
+- `src/getting-started/quickstart.md` is run as a test by `scripts/quickstart-ci.mjs` (workflow `quickstart.yml`), which reads the HTML comments `<!-- ci: ... -->` of the page; the header of the script lists them. Keep them in step when you change a command or a shown answer, and check the page without Docker with `node scripts/quickstart-ci.mjs src/getting-started/quickstart.md --version "$(cat version.txt)" --check`.
 - Do not commit secrets, `.env` files or generated build output.
 - `.localdev/` contains private planning notes. It is not part of the repository. Never reference it from tracked files.
 

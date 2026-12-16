@@ -21,6 +21,10 @@ This page uses self-signed certificates and host names that only your machine kn
 
 The directory `deploy/compose` of the source holds the Compose file. Take it from the tag of the release:
 
+<!-- ci-pre:
+skip-local
+-->
+
 ```sh
 git clone --depth 1 --branch v%%NYKTUS_VERSION%% https://github.com/Nyktus/nyktus.git
 cd nyktus/deploy/compose
@@ -78,12 +82,16 @@ done
 docker compose up --detach
 ```
 
-Compose pulls the images, starts PostgreSQL, applies the migrations and starts the console, the worker, the trigger and the two proxies. Check that the console answers. `curl` needs to trust the certificate, and the setting holds for the rest of this terminal:
+Compose pulls the images, starts PostgreSQL, applies the migrations and starts the console, the worker, the trigger and the two proxies. The console needs a few seconds to start, so the command retries until it answers. `curl` needs to trust the certificate, and the setting holds for the rest of this terminal:
 
 ```sh
 export CURL_CA_BUNDLE="$PWD/certs/console/fullchain.pem"
-curl https://console.localhost/livez
+curl --retry 30 --retry-delay 1 --retry-connrefused --retry-all-errors https://console.localhost/livez
 ```
+
+<!-- ci:
+expect
+-->
 
 ```json
 {"status":"ok"}
@@ -115,6 +123,10 @@ curl --fail-with-body https://console.localhost/api/v1/setup \
 rm setup.json
 ```
 
+<!-- ci:
+json email == "admin@example.com"
+-->
+
 The answer holds the new account. The setup URL works once and expires after one hour.
 
 ## 6. Place a honeytoken and trigger it
@@ -134,6 +146,10 @@ curl --fail-with-body https://console.localhost/api/v1/honeytokens \
 ```
 
 This is the answer to the second request, formatted for reading; the identifiers and the trigger value differ in your installation:
+
+<!-- ci:
+expect-keys
+-->
 
 ```json
 {
@@ -160,6 +176,10 @@ Request the `trigger_url` as an intruder would. The trigger has a certificate of
 curl --include --cacert certs/trigger/fullchain.pem "<the trigger_url>"
 ```
 
+<!-- ci:
+expect
+-->
+
 ```text
 HTTP/2 302
 server: nginx
@@ -178,7 +198,20 @@ The worker needs a moment to correlate the event. Then list the open incidents:
 curl --fail-with-body "https://console.localhost/api/v1/incidents?status=open" --cookie cookies.txt
 ```
 
-The answer lists one incident named `Quickstart link`, with `"status": "open"`, the severity `medium` and `"event_count": 1`. Request the URL again and the new event joins the same incident: `event_count` becomes `2`. The web console shows the same under Incidents at `https://console.localhost`.
+<!-- ci:
+retry 15
+json incidents[resource_name=Quickstart link].status == "open"
+json incidents[resource_name=Quickstart link].severity == "medium"
+json incidents[resource_name=Quickstart link].event_count == 1
+run curl --cacert certs/trigger/fullchain.pem --silent --output /dev/null "<the trigger_url>"
+-->
+<!-- ci:
+retry 15
+run curl --fail-with-body --silent "https://console.localhost/api/v1/incidents?status=open" --cookie cookies.txt
+json incidents[resource_name=Quickstart link].event_count == 2
+-->
+
+The answer lists one incident whose `resource_name` is `Quickstart link`, with `"status": "open"`, the severity `medium` and `"event_count": 1`. Request the URL again and the new event joins the same incident: `event_count` becomes `2`. The web console shows the same under Incidents at `https://console.localhost`.
 
 ## 8. Place a honeypot
 
@@ -191,7 +224,11 @@ curl --fail-with-body https://console.localhost/api/v1/honeypots \
   --cookie cookies.txt
 ```
 
-The answer holds the `id` and the `secret`. Write the configuration of the sensor with these two values. The sensor joins the network of the Compose installation and reports straight to the trigger over `http`, which only `environment: development` allows:
+<!-- ci:
+json service == "telnet"
+-->
+
+The answer holds the `id` and the `secret`. It also holds `sensor_config`, a complete configuration file for a sensor, see [Honeypots](/guides/honeypots). This try-out writes its own from the `id` and the `secret`, because the sensor joins the network of the Compose installation and reports straight to the trigger over `http`, which only `environment: development` allows:
 
 ```sh
 mkdir sensor
@@ -208,7 +245,7 @@ EOF
 umask 022
 ```
 
-Start the sensor. It runs as your own user, because it refuses a configuration that others can read and the file holds the secret:
+Start the sensor in the network `nyktus_backend`. The Compose file names its project `nyktus`, so the network has this name whatever the directory is called; if you set `COMPOSE_PROJECT_NAME`, use `<project>_backend`. The sensor runs as your own user, because it refuses a configuration that others can read and the file holds the secret:
 
 ```sh
 docker run --detach --rm --name nyktus-quickstart-sensor \
@@ -217,11 +254,26 @@ docker run --detach --rm --name nyktus-quickstart-sensor \
   ghcr.io/nyktus/nyktus-sensor:%%NYKTUS_VERSION%%
 ```
 
+<!-- ci:
+retry 20
+run curl --fail-with-body --silent https://console.localhost/api/v1/honeypots --cookie cookies.txt
+json honeypots[name=Quickstart switch].status == "online"
+-->
+
 Within seconds, the honeypot has the status `online`. Connect to it as an intruder would, and enter any name and password:
+
+<!-- ci-pre:
+stdin "admin\nhunter2\n"
+interrupt 2
+-->
 
 ```sh
 nc 127.0.0.1 2323
 ```
+
+<!-- ci:
+expect
+-->
 
 ```text
 Ubuntu 22.04.4 LTS
@@ -231,7 +283,14 @@ Login incorrect
 login:
 ```
 
-Press `Ctrl+C` to leave. The sensor reports the session when it ends, and a second open incident appears, named `Quickstart switch`, with the technique `T1110` (Brute Force). The event holds the name `admin` and the password that you entered.
+<!-- ci:
+retry 15
+run curl --fail-with-body --silent "https://console.localhost/api/v1/incidents?status=open" --cookie cookies.txt
+json incidents[resource_name=Quickstart switch].event_count == 1
+json incidents[resource_name=Quickstart switch].techniques.0 == "T1110"
+-->
+
+Press `Ctrl+C` to leave. The sensor reports the session when it ends, and a second open incident appears, whose `resource_name` is `Quickstart switch`, with the technique `T1110` (Brute Force). The event holds the name `admin` and the password that you entered.
 
 No alert went out, because no alert channel exists yet. [Alerting](/guides/alerting) sets up channels for mail, Slack, Teams and webhooks. A channel receives the alerts of incidents that open after it exists.
 
