@@ -213,6 +213,7 @@ function at(value, path) {
 }
 
 function checkJson(out, lines) {
+  if (!lines.length) return null
   let doc
   try { doc = JSON.parse(out) } catch { return `the output is not JSON: ${out.slice(0, 80)}` }
   for (const l of lines) {
@@ -267,7 +268,7 @@ for (const item of items) {
       else if (l === 'expect' || l === 'expect-keys') expecting = l
       else if (l.startsWith('json ')) jobs[jobs.length - 1].lines.push(l)
     }
-    for (const job of jobs.filter((j) => j.lines.length)) {
+    for (const job of jobs.filter((j) => j.lines.length || j.command)) {
       let problem = 'not run'
       for (let t = 0; t < retry && problem; t++) {
         if (t) await new Promise((r) => setTimeout(r, 2000))
@@ -277,6 +278,7 @@ for (const item of items) {
       if (problem) fail(`${job.command ?? 'block'}: ${problem}`)
       log(`ok: ${job.lines.length} check(s)${job.command ? ` of ${job.command.slice(0, 50)}` : ''}`)
     }
+    last.lines = []
   } else if (item.kind === 'fence' && expecting) {
     const mode = expecting
     expecting = null
