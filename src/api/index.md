@@ -7,9 +7,7 @@ description: How to call the console API of Nyktus, what it returns and how it r
 
 The console serves a JSON API under `/api/v1`. Everything the web console does goes through it, so a script can do the same. This page describes what all operations share. The operations themselves are in the reference pages in the sidebar, which are generated from the OpenAPI specification.
 
-::: warning The API is not stable yet
-Until version 1.0, routes, fields and error codes can change between releases. Read the release notes before you update.
-:::
+Within a major version, the API keeps its operations and the meaning of their members; a release only adds to them. See [Upgrade](/operate/upgrade#what-an-upgrade-keeps).
 
 ## Calling the API
 

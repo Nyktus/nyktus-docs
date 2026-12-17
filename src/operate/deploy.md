@@ -176,7 +176,7 @@ The directory `deploy/compose` of the source holds a reference installation for 
 - The profile `trigger-proxy` limits each client address to 30 requests a second, with a burst of 60, and answers beyond it as the trigger would, without recording. List the addresses of your sensors and log shippers in `nginx/trigger-unlimited.conf`, see [The trigger](/operate/reverse-proxy#the-trigger).
 - `edge.compose.yaml` runs the trigger and the DNS role on a host of their own without a database, and `collector.compose.yaml` adds the collector inside, see [Run the trigger in a perimeter network](/operate/edge).
 - The certificates are files you provide. The reference starts no certificate client.
-- An upgrade changes `NYKTUS_VERSION`, then `docker compose pull` and `docker compose up --detach`; the migrations run first. Until version 1.0.0, a release can change the initial migration. `migrate` then stops with `applied migration has been modified`, and the database has to be created anew.
+- An upgrade changes `NYKTUS_VERSION`, then `docker compose pull` and `docker compose up --detach`; the migrations run first. See [Upgrade](/operate/upgrade) for what a release within a major version keeps.
 
 ### Containers on separate hosts
 
