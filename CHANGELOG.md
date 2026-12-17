@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0](https://github.com/Nyktus/nyktus-docs/compare/nyktus-docs-v0.5.0...nyktus-docs-v1.0.0) (2026-12-17)
+
+
+### 📝 Documentation
+
+* describe the sign-in links, the new tab and the field of an error ([#58](https://github.com/Nyktus/nyktus-docs/issues/58)) ([a740fe9](https://github.com/Nyktus/nyktus-docs/commit/a740fe967429626f23bbda0dc14b1312e1e1e3aa))
+* describe upgrades within 1.x, the emergency access in Compose and dual-stack allowed networks ([#66](https://github.com/Nyktus/nyktus-docs/issues/66)) ([c98b5cb](https://github.com/Nyktus/nyktus-docs/commit/c98b5cbb1d38a65d3e621c1c580c93e2c72d6b67))
+* document mail failure causes, sessions, compose settings and log levels ([#63](https://github.com/Nyktus/nyktus-docs/issues/63)) ([e5bd625](https://github.com/Nyktus/nyktus-docs/commit/e5bd625d59b1a40ee9f0ea5111e33cf173c9bc01))
+* document the leaner catalog, scenarios and ATT&CK of Nyktus ([#56](https://github.com/Nyktus/nyktus-docs/issues/56)) ([fe6d613](https://github.com/Nyktus/nyktus-docs/commit/fe6d6133509ebf3b1a67bb91b8d78983f785f0ae))
+* pin Nyktus at d67664d ([#62](https://github.com/Nyktus/nyktus-docs/issues/62)) ([deabe81](https://github.com/Nyktus/nyktus-docs/commit/deabe81968b5090ee05f930900a5ae13e1f679bb))
+* pin Nyktus at fe2b76b, the release of 1.0.0 ([#64](https://github.com/Nyktus/nyktus-docs/issues/64)) ([8e1e2c8](https://github.com/Nyktus/nyktus-docs/commit/8e1e2c818a3c9fa18c7e2ee3f7fc338842c9a6e1))
+
 ## [0.5.0](https://github.com/Nyktus/nyktus-docs/compare/nyktus-docs-v0.4.0...nyktus-docs-v0.5.0) (2026-12-11)
 
 
