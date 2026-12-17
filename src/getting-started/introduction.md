@@ -7,10 +7,6 @@ description: What Nyktus is, what you place with it, and what deception cannot d
 
 Nyktus creates decoys (honeytokens and honeypots) that have no legitimate use, and alerts you when someone touches one. You run it on your own infrastructure, in the cloud or on premises. This page explains the idea, the parts and the detection limits of Nyktus.
 
-::: warning Version 0.1
-Version 0.1 is the first release of Nyktus and early software. Interfaces, configuration and the database schema can change between releases until version 1.0, so read the release notes before you update.
-:::
-
 ## Why decoys instead of more logs
 
 Log-based detection collects everything and searches for the needle afterwards. Deception works the other way round: you place signals that nobody has a reason to use. Nobody opens a decoy SSH configuration by accident, and nobody resolves a DNS name that exists only inside a backup archive. When a decoy fires, someone is where they should not be, and the alert is a high-fidelity one.

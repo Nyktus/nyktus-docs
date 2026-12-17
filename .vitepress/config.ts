@@ -144,6 +144,7 @@ export default defineConfig({
             { text: 'First start', link: '/operate/first-start' },
             { text: 'Reverse proxy', link: '/operate/reverse-proxy' },
             { text: 'Perimeter network', link: '/operate/edge' },
+            { text: 'Upgrade', link: '/operate/upgrade' },
           ],
         },
         {

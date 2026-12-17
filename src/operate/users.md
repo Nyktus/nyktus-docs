@@ -98,6 +98,13 @@ nyktus admin remove-totp ada@example.com
 
 It removes the factor and the recovery codes of an active administrator and ends every session of the account. It does not need the encryption keys. The audit log records the command line as the actor of both commands.
 
+With the [reference installation of Compose](/operate/deploy#run-with-compose), run both in a container of the console while the database runs:
+
+```sh
+docker compose run --rm --no-deps console admin reset-password ada@example.com
+docker compose run --rm --no-deps console admin remove-totp ada@example.com
+```
+
 ## Audit and proxy
 
 The audit log records every creation, change, deletion and activation of an account, every new link, every password reset and change, and every removal of a second factor. Changes name the changed fields, not their values. Reads of accounts are recorded at most once per administrator and minute, because accounts contain personal data.
