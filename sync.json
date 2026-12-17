@@ -1,6 +1,6 @@
 {
   "repository": "Nyktus/nyktus",
-  "ref": "d67664d9b60e5c66cbe5a77aa91a8e124ccd05de",
+  "ref": "fe2b76b92165cdbb927236d5f42fd5d5021229e5",
   "files": {
     "data/openapi.yaml": {
       "source": "api/openapi.yaml",
@@ -8,7 +8,7 @@
     },
     "data/releases.json": {
       "source": ".release-please-manifest.json",
-      "sha256": "42c794befbe6e119efb8b5c2ab0a19a609fa50e63f4b8a958a9c2c049e6c624c"
+      "sha256": "2ae8018fa540b531f79940118826b9846a44a8e9db05eab71caa9923fdd04c56"
     }
   }
 }
